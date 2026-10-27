@@ -1,5 +1,33 @@
 # ACE Wiki
 
-Documentation hub for **ACE** (Agentic Coding Evaluation) and other StrGm AI projects.
+**ACE (Agentic Coding Evaluation)** is a reproducible framework for evaluating AI coding agents, models, and agent harnesses under controlled conditions — built by StrGm AI Ltd. It drives a coding agent through a frozen, non-trivial build task (a small multi-service trading platform) and scores the result with an independent oracle that never trusts the agent's own word for anything.
 
-For now this covers ACE only - see the [repo README](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation#readme) for the project overview and [DEPLOY.md](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/DEPLOY.md) for the deployment runbook.
+This wiki is the reference documentation for ACE: how it's built, why it's built that way, and how to actually use it.
+
+For the project's own top-level docs, see the [repo README](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation#readme), [`docs/DESIGN.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/docs/DESIGN.md) (the authoritative, code-checked design reference), and [`DEPLOY.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/DEPLOY.md) (deploying `ace-service` + `ace-ui-vaadin` behind Caddy on a plain VM).
+
+## Reference
+
+* **[Architecture](Architecture)** — how ACE is actually built: the two Gradle modules, the job queue and worker model, the benchmark runner (harness modes, agents, context composition, compaction), the scoring oracle and Docker-outside-of-Docker, the LLM provider registry, Preflight, and the Vaadin front end.
+* **[Features](Features)** — a comprehensive, grounded feature list: the 30-check scoring registry, gaming resistance, Judge, cross-task lessons, operator intervention, the provider registry, Groups/Compare, Experiments, and more.
+* **[Design Decisions](Design-Decisions)** — the *why* behind ACE's non-obvious choices, mined from the codebase's own "why, not what" comments: why SQLite, why one run at a time, why Docker-outside-of-Docker instead of a managed container service, why API keys are stored in plain text, why budget exhaustion is a result and not an invalidation, and more.
+
+## User manual
+
+A screenshot-driven walkthrough of the live UI, split by area:
+
+* **[Jobs](User-Manual-Jobs)** — creating a job, the Queue, a running/finished job's live page, and the seven-tab per-task dialog (Prompt, Changes, Restart, History, Judge, Stats, Live).
+* **[Providers &amp; Preflight](User-Manual-Providers)** — configuring an LLM provider (local oMLX or an external OpenAI-compatible provider like Nebius) and running Preflight.
+* **[Results](User-Manual-Results)** — browsing Runs, reading a Run Detail scorecard, the Groups leaderboard, Compare, and Experiments.
+
+## Where to look for what
+
+| Question | Page |
+|---|---|
+| How does the job queue/worker actually work? | [Architecture](Architecture#3-job-queue-and-worker-model) |
+| What does each oracle check verify? | [Features](Features#scoring-30-checks-6-categories-fixed-denominator) |
+| Why is Docker-outside-of-Docker used instead of a managed container service? | [Design Decisions](Design-Decisions#docker-and-infrastructure) |
+| How do I create a benchmark job? | [User Manual: Jobs](User-Manual-Jobs#creating-a-job) |
+| How do I add an LLM provider? | [User Manual: Providers &amp; Preflight](User-Manual-Providers#configuring-an-llm-provider) |
+| How do I compare two runs or two models? | [User Manual: Results](User-Manual-Results#compare) |
+| How do I deploy ACE? | [`DEPLOY.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/DEPLOY.md) |
