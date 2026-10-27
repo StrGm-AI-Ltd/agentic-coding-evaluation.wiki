@@ -31,7 +31,8 @@ headline — a run missing Docker never gets to claim a clean 100%, it gets a `p
 B1/B2, which run inside Docker via Docker-outside-of-Docker), `L3p_point_in_time`
 (plan-first variant, denominator 36), up to `L7_full_platform` (the full 77). A rung also fixes the
 task prompt text and the wall-clock budget. Choosing a rung in the New Job form immediately shows its
-budget and check list (see [User Manual: Jobs](User-Manual-Jobs)).
+budget and check list (see [User Manual: Jobs](User-Manual-Jobs)). See the
+[Task Ladder](Task-Ladder) for what every rung actually asks the agent to build.
 
 ### Build checks, made evidential
 
@@ -197,4 +198,5 @@ task's before/after changes.
 
 - [Architecture](Architecture) — how all of the above is actually implemented
 - [Design Decisions](Design-Decisions) — why several of these are shaped the way they are
+- [Task Ladder](Task-Ladder) — every task rung in detail
 - [User Manual](User-Manual-Jobs) — screenshots of every feature above in the live UI

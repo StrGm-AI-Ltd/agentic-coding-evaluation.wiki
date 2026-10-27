@@ -17,9 +17,12 @@ you're deliberately overriding.
 ### Run
 
 The only required field is **Task** — a dropdown of the L1–L7 task "rungs" (e.g. `L2_one_endpoint`,
-`L7_full_platform`). Selecting one renders a live info panel below the field showing that rung's
-description, time budget, and the exact set of oracle checks it will be scored on (see
-[Features](Features#scoring-30-checks-6-categories-fixed-denominator)).
+`L7_full_platform`), plus the plan-first variant `L3p_point_in_time`. Every rung is a narrower slice of
+the same fixed scenario (a small trading platform) — a lower rung asks for less of it, in less time,
+and is scored on a smaller set of checks. Selecting one renders a live info panel below the field
+showing that rung's description, time budget, and the exact set of oracle checks it will be scored on
+(see [Features](Features#scoring-30-checks-6-categories-fixed-denominator)). See the
+[Task Ladder](Task-Ladder) for what each rung actually asks the agent to build, rung by rung.
 
 Other Run-section fields: **Run ID** (blank auto-generates one), **Harness** (`ref`/`pi` — see
 [Features](Features)), **Mode** (`monolithic`/`orchestrated`), **Plan source** (`agent` lets the model
@@ -178,6 +181,7 @@ meaningfully live while the task is actually running.
 
 ## Related pages
 
+- [Task Ladder](Task-Ladder) — every task rung in detail: what it asks for, its budget, and its checks
 - [User Manual: Providers](User-Manual-Providers) — configuring what a job can target, and Preflight
 - [User Manual: Results](User-Manual-Results) — Runs, Groups, Compare, and Experiments
 - [Architecture](Architecture), [Features](Features), [Design Decisions](Design-Decisions)
