@@ -49,7 +49,9 @@ plain "Rescan results/" button if there's no known job at all).
 
 ## Groups — the pooled leaderboard
 
-Open **Groups** (route `/groups`) for the leaderboard: runs pooled by `(task, mode, model, config key)`.
+Open **Groups** (route `/groups`) for the leaderboard: runs pooled by `(task, model, config key)` — the
+key is a hash of the run's configuration, not its mode. See [Features](Features#groups--the-pooled-leaderboard)
+for the exact pooling rule.
 
 ![Groups — pooled leaderboard, indicative groups with k &lt; 5](images/groups-leaderboard.png)
 

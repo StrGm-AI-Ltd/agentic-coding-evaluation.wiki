@@ -36,14 +36,23 @@ judge model, and each experiment arm's model) is a cascading **provider → mode
 for the local provider, that list is additionally merged with model ids seen in past runs, so a model
 that was used once stays pickable later even if it isn't advertised by a live `/models` call.
 
-Two different resolution rules apply depending on which field you're filling in — see
-[Design Decisions](Design-Decisions#the-provider-registry) for why they're deliberately different:
+The one difference between the main model field and the reviewer/trajectory-reviewer/judge fields is
+whether leaving it **blank** is a legal choice: the main model is required (a run needs something to
+run against), while the reviewer/judge fields treat blank as "inherit the run's own model" — the
+picker never forces a selection there. Otherwise, typing is the same everywhere: pick a provider,
+then a model from that provider's own live list; there's no free-text entry for either field in the
+current UI.
 
-- **The main coding model** is tolerant: a bare string with no `/` is always treated as a local model
-  id; a `prefix/model` string only routes to an external provider if `prefix` matches a *registered*
-  provider key — anything else (an unrecognized prefix, or a local model id that just happens to
-  contain a `/`) stays local. It never rejects a typed value.
-- **Reviewer / trajectory reviewer / judge model** fields are stricter: a blank value falls back to
+Underneath the picker, the backend applies two different resolution rules to whatever model string
+actually arrives — not just from this UI, but from the REST API directly and from historical run
+data too. See [Design Decisions](Design-Decisions#the-provider-registry) for why they're deliberately
+different:
+
+- **`route()`, the main coding-model convention:** a bare string with no `/` is always treated as a
+  local model id; a `prefix/model` string only routes to an external provider if `prefix` matches a
+  *registered* provider key — anything else (an unrecognized prefix, or a local model id that just
+  happens to contain a `/`) stays local. Never throws.
+- **`resolveModel()`, the reviewer/trajectory-reviewer/judge convention:** a blank value falls back to
   the local default; a bare, *recognized* provider key expands via that provider's own default model;
   a bare key for a provider with **no** default model configured, or an unrecognized bare key, is
   rejected outright with a clear error rather than silently falling back to something unintended.

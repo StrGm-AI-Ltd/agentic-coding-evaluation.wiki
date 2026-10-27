@@ -27,7 +27,8 @@ headline — a run missing Docker never gets to claim a clean 100%, it gets a `p
 ### The task ladder
 
 `tasks/ladder.json` defines graduated rungs, each a strict subset of the full registry — e.g.
-`L1_migration_entity` (denominator 11, no Docker-runtime checks at all), `L3p_point_in_time`
+`L1_migration_entity` (denominator 11, no C1/C2 compose/runtime checks — though it still includes
+B1/B2, which run inside Docker via Docker-outside-of-Docker), `L3p_point_in_time`
 (plan-first variant, denominator 36), up to `L7_full_platform` (the full 77). A rung also fixes the
 task prompt text and the wall-clock budget. Choosing a rung in the New Job form immediately shows its
 budget and check list (see [User Manual: Jobs](User-Manual-Jobs)).
@@ -81,13 +82,13 @@ repository, so this only runs when a developer runs the Docker-gated test suite 
 ## The provider registry and model routing
 
 The **LLM Providers** tab (`LlmProvidersView`, backed by `agent/ProviderStore.java`) is an
-operator-editable list of external, OpenAI-wire-compatible providers — name, the stable
-`provider/model` routing prefix, base URL, API key, and an optional default model. Seeded with five
-rows (OpenAI, OpenRouter, Anthropic, Gemini, Nebius); only Nebius ships a seeded default model
-(`zai-org/GLM-5.3-Flash`). A bare model string with no provider prefix is always resolved against the
-**local** model server — oMLX is never a row in this table, it's simply the absence of a registered
-prefix. See [Architecture §11](Architecture) for the routing rules and
-[User Manual: Providers](User-Manual-Providers) for the UI.
+operator-editable list of OpenAI-wire-compatible providers — name, the stable `provider/model` routing
+prefix, base URL, API key, and an optional default model. Seeded with five external rows (OpenAI,
+OpenRouter, Anthropic, Gemini, Nebius); only Nebius ships a seeded default model
+(`zai-org/GLM-5.3-Flash`). The local oMLX server isn't one of the seeded rows, but it's expected to be
+registered as an ordinary one too, under the literal key `omlx` — the main model picker hardcodes that
+key to resolve a bare, unprefixed model string as local. See [Architecture §11](Architecture) for the
+routing rules and [User Manual: Providers](User-Manual-Providers) for the UI.
 
 ## Preflight
 
@@ -115,6 +116,16 @@ that happen to depend on the task that found it. Judge's own off-track recommend
 budget-rescue reconnect's reason are recorded through the same path. Size-capped with deterministic
 dedup once the cap is crossed. On by default. See [Architecture §9](Architecture).
 
+## Budget-exhaustion rescue
+
+An opt-in second chance for a task whose session ended via budget exhaustion, a context-window
+overflow, a task-wall timeout, or an unresolved status: one more dedicated session, on its own
+separate budget, before that final state is accepted — a trimmed-history reconnect, not a cold restart
+or a raw continuation. Configurable (own wall-clock/token budgets, how many recent turns survive the
+trim) and scoped to the `ref` harness. See
+[Design Decisions](Design-Decisions#the-agent-loop-and-context-management) for why it's built this
+specific way, and [User Manual: Jobs](User-Manual-Jobs#budget-rescue) for the toggle.
+
 ## Operator intervention and pause-after-task
 
 Two live controls on a running job's **Live** tab:
@@ -141,7 +152,9 @@ and `tool_output_recall` are on by default; `structured_eviction` is opt-in.
 
 ## Groups — the pooled leaderboard
 
-`GroupsView` pools comparable runs by `(task, mode, model)` and reports **ranked** groups (k ≥ 5
+`GroupsView` pools comparable runs by `(task, model, key_hash)` — the "key" is a hash of the run's
+configuration (see `StatsService.KEY_FIELDS`), not its `mode`, which is read off the group for display
+only, not used to decide what pools together — and reports **ranked** groups (k ≥ 5
 comparable valid runs) separately from **indicative** ones (k < 5, never ranked). Each group card shows
 functional/composite/agent-result means with 90% confidence intervals, a per-task pass/fail chip
 matrix, and the excluded-run breakdown (invalid / partial due to Docker-skip-or-infra).

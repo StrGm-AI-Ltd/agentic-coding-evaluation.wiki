@@ -70,7 +70,9 @@ optional model picker and budgets — see
 ### Budget rescue
 
 An opt-in **Budget-exhaustion rescue** toggle with its own wall-clock/token budgets and a "recent
-turns kept" setting controlling how aggressively context is trimmed on reconnect.
+turns kept" setting controlling how aggressively context is trimmed on reconnect — see
+[Design Decisions](Design-Decisions#the-agent-loop-and-context-management) for what the rescue step
+actually does and why it's a trimmed reconnect rather than a cold restart.
 
 ### Model & flags
 
@@ -142,6 +144,8 @@ offers "Save settings for `<taskId>`" instead (non-destructive). Hidden for the 
 
 ### History
 
+![Per-task dialog, History tab — attempt 1's full params, exit code, and outcome summary](images/task-dialog-history-tab.png)
+
 Every past attempt at this task, newest first, read-only — useful after a restart to see what earlier
 attempts actually tried.
 
@@ -164,6 +168,8 @@ two charts (prefill speed and request timing by request number, annotated with c
 judge checkpoints).
 
 ### Live
+
+![Per-task dialog, Live tab — a running task's live transcript, a Judge checkpoint, and the intervention box](images/task-dialog-live-tab.png)
 
 A true live transcript of the task's own session (via a dedicated SSE stream scoped to just this
 task), plus an operator-intervention send box — the UI surface for the mid-task steering mechanism

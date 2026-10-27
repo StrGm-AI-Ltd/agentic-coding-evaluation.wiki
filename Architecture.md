@@ -17,11 +17,11 @@ Both are Gradle subprojects of one root build (`./gradlew :ace-service:...`, `./
   — the harness itself: job queue + worker, benchmark runner, scoring oracle, recording proxy,
   provider registry, and a REST API. Runs on port 8765.
 - **[`ace-ui-vaadin`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/tree/main/ace-ui-vaadin)**
-  — a Vaadin 25 web UI that is a pure REST/SSE client of `ace-service`. ~8,400 LOC across 14 routed
+  — a Vaadin 25 web UI that is a pure REST/SSE client of `ace-service`. ~8,700 LOC across 14 routed
   views. Runs on port 8800 and talks to `ace-service` over HTTP.
 
 `ace-service` persists its own operational state (jobs, providers, experiments) in a local **SQLite**
-database, migrated with Flyway (`src/main/resources/db/migration/V1..V7__*.sql`), queried through
+database, migrated with Flyway (`src/main/resources/db/migration/V1..V8__*.sql`), queried through
 jOOQ's `DSLContext`. This replaced an earlier PostgreSQL-backed store partway through development —
 there is no external DB server or Testcontainers container behind `ace-service`'s own data anymore
 (PostgreSQL only reappears as something the *agent's own generated stack* uses, and as a real sidecar
@@ -102,8 +102,11 @@ Provenance and isolation, from `RunBenchSupport.java`:
 
 - A scrubbed environment is built for every agent subprocess, with `ACE_RUN_ID` set into it.
 - The workspace is git-snapshotted after every phase/task, so a run's artifact trail is reconstructible.
-- A single-run lock lives at `~/.cache/agentbench/run.lock`, so concurrent runs never race for the
-  same local model server.
+
+Separately, `WorkerService.guard()` acquires a single-run lock at `~/.cache/agentbench/run.lock`
+before a job is allowed to start, so concurrent runs never race for the same local model server.
+(`RunBenchSupport.acquireLock()` exists in source but is currently unused — the real lock is the one
+in `WorkerService`.)
 
 **Validity** (`runner/Validity.java`) decides whether a finished run is even eligible to be scored or
 pooled: a run is invalid (recorded, but never ranked) on a non-budget agent crash, a `length` finish
@@ -274,8 +277,14 @@ the Job-detail page's **Live** tab.
 
 `agent/ProviderStore.java` backs the **LLM Providers** tab: a `Provider` record (`name`, `providerKey`,
 `baseUrl`, `apiKey`, `defaultModel`) persisted in a `providers` table (`V7__add_providers.sql`), seeded
-with five rows (`openai`, `openrouter`, `anthropic`, `gemini`, `nebius`). Routing uses two distinct
-conventions by design:
+with five external rows (`openai`, `openrouter`, `anthropic`, `gemini`, `nebius`). The local oMLX
+server is *not* one of the seeded rows, but it's expected to be registered as an ordinary row too —
+`ProviderModelPicker.java` (the UI's cascading model-selection control) hardcodes the literal key
+`"omlx"` for it: a bare, unprefixed model string is treated as `"omlx/" + itself` (the same "no prefix
+means local" assumption the backend already made before the registry existed, preserved for
+pre-registry historical runs via `V8__backfill_omlx_model_prefix.sql`'s one-time backfill), and if no
+provider row with key `omlx` exists, the UI's main model field has no way to pick a local model at
+all. Routing uses two distinct conventions by design:
 
 - **`route(raw)`** — the main coding-model field's convention: a bare string with no `/` is always a
   local model id; a `prefix/rest` string whose prefix matches a registered `providerKey` routes to
@@ -286,8 +295,7 @@ conventions by design:
   *unknown* key, or one with no default model, **throws** — a clear operator error rather than a silent
   fallback.
 
-The local oMLX server is never a row in this table — it's simply "local," represented by a `null`
-upstream. This is also the registry Preflight and job submission consult when deciding which provider
+This is also the registry Preflight and job submission consult when deciding which provider
 a `--model` string's prefix should be checked against — see [User Manual: Providers](User-Manual-Providers).
 
 ## 12. Recording and metrics
@@ -306,7 +314,9 @@ numerically).
 `ace-ui-vaadin` is a pure client of `ace-service`'s REST API plus SSE for live state. 14 routed views
 under `com.strgmai.ace.ui`: `RootView` (redirects to `runs`), `RunsView`/`RunDetailView`,
 `JobsView`/`JobNewView`/`JobDetailView`, `ExperimentsView`/`ExperimentNewView`/`ExperimentDetailView`,
-`GroupsView`, `CompareView`, `PreflightView`, `LlmProvidersView`, `FileViewerView`, `DiffView`. Live
+`GroupsView`, `CompareView`, `PreflightView`, `LlmProvidersView`, `FileViewerView`. `DiffView` is not a
+route — it's the per-task dialog's diff-rendering helper, opened from `JobDetailView` rather than
+navigated to directly. Live
 state on the Jobs/Job-detail pages is SSE-driven (`JobEventLoop.java`, `TaskTranscriptLoop.java`), not
 polling. `CompareView` doesn't do a naive id-for-id task match between two independently-decomposed
 plans — `runner/TaskMatcher.java` is an LLM-based matcher that semantically aligns them first. Full

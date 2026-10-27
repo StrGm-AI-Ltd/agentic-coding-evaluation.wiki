@@ -102,6 +102,20 @@ status code alone**, because a real upstream 429 and the recording proxy's own b
 otherwise indistinguishable over HTTP — treating every 429 as budget exhaustion would misclassify a
 genuine rate limit from the model server as the harness's own budget policy.
 
+**Budget-exhaustion rescue is a reconnect with trimmed history, not a cold restart or a raw
+continuation.** When a task's session ends via `BudgetExhausted`, `ContextWindowExceeded`, a task-wall
+timeout, or an unresolved "unfinished" status, the opt-in rescue step (`cfg "budget_rescue"."enabled"`,
+same never-silent-default philosophy as Judge) gives it exactly one more dedicated session on its own
+separate budget before accepting that final state — but deliberately neither of the two obvious
+designs: not a cold `continueSession=true` reconnect to the full raw history (that's the task with the
+*largest* accumulated history in the whole run — a known stall mechanism on its own), and not a fresh,
+trajectory-free pack either (a live judge checkpoint once had to stop a session oscillating on the same
+fix four times in a row; starting over loses exactly the context that would prevent repeating it). The
+middle ground: reconnect, but compact the loaded history down to its most recent turns first, and name
+the harness's own just-computed verification output explicitly in the instruction — the model's last
+tool call before running out of budget was almost certainly not "run the tests." Scoped to the `ref`
+harness only; `PiAgent` has no in-process turn loop to hook a cold reconnect into.
+
 **Compaction is token-budgeted, not turn-count-only, and the protected window itself is capped.** The
 default `tool_result_mask` strategy was found live (#325) to also need to mask a `write` call's own
 full-file *argument*, not just its result — the argument is often the larger of the two and was
@@ -177,9 +191,10 @@ class as today's `.env`/shell-profile convention), not a shared multi-tenant ser
 machinery" — a deliberate, stated trade-off rather than an oversight.
 
 **Two different routing conventions exist on purpose, not by accident.** The main coding-model field's
-`route()` is tolerant by construction and never throws, matching the model field's own long-standing
-"allow custom values" freedom — a local model id that happens to contain a `/` (e.g. an
-`org/Model-name`-style id) must stay local, not get misinterpreted as a provider prefix. The
+`route()` is tolerant by construction and never throws — a local model id that happens to contain a
+`/` (e.g. an `org/Model-name`-style id) must stay local, not get misinterpreted as a provider prefix,
+whether it arrives through the UI's picker, the REST API directly, or a historical run's own recorded
+string. The
 reviewer/judge/task-matcher slot's `resolveModel()` is the opposite: a bare, *unrecognized* provider
 key throws a clear operator error rather than silently falling back to something the operator didn't
 ask for — those slots have no "custom value" tradition to preserve, so failing loudly is strictly
