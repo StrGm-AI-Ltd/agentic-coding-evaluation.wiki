@@ -28,6 +28,6 @@ A screenshot-driven walkthrough of the live UI, split by area:
 | What does each oracle check verify? | [Features](Features#scoring-30-checks-6-categories-fixed-denominator) |
 | Why is Docker-outside-of-Docker used instead of a managed container service? | [Design Decisions](Design-Decisions#docker-and-infrastructure) |
 | How do I create a benchmark job? | [User Manual: Jobs](User-Manual-Jobs#creating-a-job) |
-| How do I add an LLM provider? | [User Manual: Providers &amp; Preflight](User-Manual-Providers#configuring-an-llm-provider) |
+| How do I add an LLM provider? | [User Manual: Providers &amp; Preflight](User-Manual-Providers#llm-providers) |
 | How do I compare two runs or two models? | [User Manual: Results](User-Manual-Results#compare) |
 | How do I deploy ACE? | [`DEPLOY.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/DEPLOY.md) |
