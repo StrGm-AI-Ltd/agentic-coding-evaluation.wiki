@@ -50,7 +50,7 @@ text scan over the raw file, not a full YAML parse.
 #### `S8`
 `react` literally appears inside some `package.json`'s own `"dependencies"` block — a mention in
 `devDependencies`, a comment, or prose doesn't count. Scored on `L7_full_platform` only (no smaller
-rung asks for a frontend at all) — see [Task Ladder](Task-Ladder#l7_full_platform--budget-4-h-denominator-77-the-full-registry).
+rung asks for a frontend at all) — see [Task Ladder](Task-Ladder#l7_full_platform--default-budget-4-h-denominator-77-the-full-registry).
 
 #### `S9`
 At least one real database migration file: a Flyway `db/migration/*.sql` file, or any file with

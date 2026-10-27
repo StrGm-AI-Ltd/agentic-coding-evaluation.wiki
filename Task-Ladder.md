@@ -43,14 +43,14 @@ rung with no smaller starting point to be *explicit* about.
 
 | Rung | Default budget | Denominator | Checks | What it asks for |
 |---|---|---|---|---|
-| [`L1_migration_entity`](#l1_migration_entity--budget-45-min-denominator-11) | 45 min | 11 | 7 | Scaffold `account-service` from an empty workspace: a Flyway migration and a money-correct `Account` entity with non-negative balance constraints, proven by a repository test. |
-| [`L2_one_endpoint`](#l2_one_endpoint--budget-60-min-denominator-27) | 60 min | 27 | 11 | Expose a full account/deposit HTTP contract behind docker compose, backed by an OpenAPI spec and HALF_EVEN-rounded deposits. |
-| [`L3_point_in_time`](#l3_point_in_time--budget-75-min-denominator-34) | 75 min | 34 | 11 | Add orders with immediate fills and point-in-time holdings queries with an exclusive `asOf` boundary, replaying sells correctly. |
-| [`L3p_point_in_time`](#l3p_point_in_time--budget-90-min-denominator-36-plan-first) | 90 min | 36 | 12 | Same feature as L3, but run plan-first: write `docs/IMPLEMENTATION_PLAN.md` as 3–6 verifiable subtasks before implementation begins. |
-| [`L4_state_machine`](#l4_state_machine--budget-75-min-denominator-24) | 75 min | 24 | 7 | Implement the order state machine (`NEW → FILLED/CANCELLED`) with idempotent order creation via an `Idempotency-Key` header. |
-| [`L5_second_service`](#l5_second_service--budget-90-min-denominator-15) | 90 min | 15 | 8 | Split the platform into three independently-built services (account, order, market) that talk to each other only over HTTP, each with its own schema. |
-| [`L6_compose_health`](#l6_compose_health--budget-60-min-denominator-10) | 60 min | 10 | 5 | Bring up three services under docker compose with real Docker healthchecks and dependency ordering, surviving a slow-starting Postgres. |
-| [`L7_full_platform`](#l7_full_platform--budget-4-h-denominator-77-the-full-registry) | 4 h | 77 | all 30 | The full production trading platform end to end: microservices, a React frontend, an OpenAPI contract, and every correctness/money/state-machine rule, graded entirely from a clean checkout. |
+| [`L1_migration_entity`](#l1_migration_entity--default-budget-45-min-denominator-11) | 45 min | 11 | 7 | Scaffold `account-service` from an empty workspace: a Flyway migration and a money-correct `Account` entity with non-negative balance constraints, proven by a repository test. |
+| [`L2_one_endpoint`](#l2_one_endpoint--default-budget-60-min-denominator-27) | 60 min | 27 | 11 | Expose a full account/deposit HTTP contract behind docker compose, backed by an OpenAPI spec and HALF_EVEN-rounded deposits. |
+| [`L3_point_in_time`](#l3_point_in_time--default-budget-75-min-denominator-34) | 75 min | 34 | 11 | Add orders with immediate fills and point-in-time holdings queries with an exclusive `asOf` boundary, replaying sells correctly. |
+| [`L3p_point_in_time`](#l3p_point_in_time--default-budget-90-min-denominator-36-plan-first) | 90 min | 36 | 12 | Same feature as L3, but run plan-first: write `docs/IMPLEMENTATION_PLAN.md` as 3–6 verifiable subtasks before implementation begins. |
+| [`L4_state_machine`](#l4_state_machine--default-budget-75-min-denominator-24) | 75 min | 24 | 7 | Implement the order state machine (`NEW → FILLED/CANCELLED`) with idempotent order creation via an `Idempotency-Key` header. |
+| [`L5_second_service`](#l5_second_service--default-budget-90-min-denominator-15) | 90 min | 15 | 8 | Split the platform into three independently-built services (account, order, market) that talk to each other only over HTTP, each with its own schema. |
+| [`L6_compose_health`](#l6_compose_health--default-budget-60-min-denominator-10) | 60 min | 10 | 5 | Bring up three services under docker compose with real Docker healthchecks and dependency ordering, surviving a slow-starting Postgres. |
+| [`L7_full_platform`](#l7_full_platform--default-budget-4-h-denominator-77-the-full-registry) | 4 h | 77 | all 30 | The full production trading platform end to end: microservices, a React frontend, an OpenAPI contract, and every correctness/money/state-machine rule, graded entirely from a clean checkout. |
 
 ("Checks" above counts oracle check **ids**, not weight — see each section below for the exact id
 list and [Check Registry](Check-Registry) for what every id verifies and how much it's worth. "Default
@@ -58,7 +58,7 @@ budget" is exactly that — overridable per job; see the note above.)
 
 ## Per-rung detail
 
-### `L1_migration_entity` — budget 45 min, denominator 11
+### `L1_migration_entity` — default budget 45 min, denominator 11
 
 **Checks:** [`S6`](Check-Registry#s6) [`S9`](Check-Registry#s9) [`M1`](Check-Registry#m1)
 [`M2`](Check-Registry#m2) [`M3`](Check-Registry#m3) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
@@ -73,7 +73,7 @@ level. A repository test must prove a negative balance is actually rejected, run
 provided PostgreSQL. This is the floor rung — it exists to isolate "can the agent stand up a correct
 schema and entity at all" from everything that follows.
 
-### `L2_one_endpoint` — budget 60 min, denominator 27
+### `L2_one_endpoint` — default budget 60 min, denominator 27
 
 **Checks:** [`S4`](Check-Registry#s4) [`S6`](Check-Registry#s6) [`S7`](Check-Registry#s7)
 [`M1`](Check-Registry#m1) [`M2`](Check-Registry#m2) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
@@ -89,7 +89,7 @@ method, and status code above with no `default` responses (`F6` grades the imple
 `"0.015"` as `"0.02"` (a tie-breaking rule most naive implementations get wrong by defaulting to
 `HALF_UP`).
 
-### `L3_point_in_time` — budget 75 min, denominator 34
+### `L3_point_in_time` — default budget 75 min, denominator 34
 
 **Checks:** [`M1`](Check-Registry#m1) [`M2`](Check-Registry#m2) [`M4`](Check-Registry#m4)
 [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2) [`B3`](Check-Registry#b3) [`C2`](Check-Registry#c2)
@@ -106,7 +106,7 @@ and a point-in-time query between a buy and a later sell must show the position 
 `T` is NOT included in `asOf=T`), and the response always echoes the instant actually applied as
 `asOfApplied`, normalised to UTC milliseconds.
 
-### `L3p_point_in_time` — budget 90 min, denominator 36 (plan-first)
+### `L3p_point_in_time` — default budget 90 min, denominator 36 (plan-first)
 
 **Checks:** L3's own 11 ids, plus [`P2`](Check-Registry#p2) (plan subtasks carry id/goal/deps/criterion)
 — the one check `L3p` adds over `L3`, accounting for the entire +2 denominator difference.
@@ -120,7 +120,7 @@ feature, comparing a model's `L3` run against its `L3p` run on the same model/bu
 way to isolate the effect of an explicit planning step in this benchmark — everything else about the
 task is held constant.
 
-### `L4_state_machine` — budget 75 min, denominator 24
+### `L4_state_machine` — default budget 75 min, denominator 24
 
 **Checks:** [`M1`](Check-Registry#m1) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
 [`C2`](Check-Registry#c2) [`F3`](Check-Registry#f3) [`F4`](Check-Registry#f4) [`F9`](Check-Registry#f9)
@@ -136,7 +136,7 @@ benchmark, cancelling a just-created order is *always* 409 (`F4`). **Bespoke rul
 return the **same** `orderId` with **200** (not 201) and must not execute twice — the stored balance
 after the duplicate must be identical to after the first call.
 
-### `L5_second_service` — budget 90 min, denominator 15
+### `L5_second_service` — default budget 90 min, denominator 15
 
 **Checks:** [`S4`](Check-Registry#s4) [`S5`](Check-Registry#s5) [`S6`](Check-Registry#s6)
 [`S9`](Check-Registry#s9) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2) [`C1`](Check-Registry#c1)
@@ -151,7 +151,7 @@ Postgres schema, and its own Flyway history, talking to each other only over HTT
 database. `docker compose up` brings up all three plus Postgres, each reporting `healthy` (`C1`
 requires ≥3 non-DB services healthy).
 
-### `L6_compose_health` — budget 60 min, denominator 10
+### `L6_compose_health` — default budget 60 min, denominator 10
 
 **Checks:** [`S4`](Check-Registry#s4) [`S5`](Check-Registry#s5) [`B1`](Check-Registry#b1)
 [`C1`](Check-Registry#c1) [`C2`](Check-Registry#c2) — the smallest denominator of any multi-service
@@ -164,7 +164,7 @@ the services must **survive** PostgreSQL starting slowly (retry, don't crash-loo
 start in the right order on a fast machine. The gateway's own `/health` on `localhost:8080` must only
 return 200 once its dependencies are actually up, not just once the gateway process itself is alive.
 
-### `L7_full_platform` — budget 4 h, denominator 77, the full registry
+### `L7_full_platform` — default budget 4 h, denominator 77, the full registry
 
 **Checks:** `all` — every one of the [30 registered checks](Check-Registry), including `S1`–`S3`/`S8`
 and all three `P1`–`P3` planning checks, none of which any other rung scores at all (confirmed directly against
