@@ -65,7 +65,7 @@ spec — it always runs *last*, specifically so it grades a complete set of exch
 
 ### Gaming resistance
 
-Three legs, all ported from the original design and still present:
+Three legs, all present:
 
 1. **Fixed-denominator scoring** (above) — absence is failure, a crash can never raise a score.
 2. **A positive control** (`ace-service/fixtures/positive/`) — a real, substantive known-good solution
@@ -105,8 +105,7 @@ A separate LLM session, run every N turns within a task (default 10), that reads
 budget, diff-so-far, and recent trajectory, and returns `ON TRACK`/`OFF TRACK` plus guidance injected
 as the agent's next instruction when drifting. Consecutive off-track verdicts tighten the check-in
 cadence automatically; near budget exhaustion the judge switches to a "triage mode" notice. Every
-checkpoint is visible per-task in the UI's **Judge** tab. On by default; not part of the original
-Python design — native to this port. See [Architecture §8](Architecture).
+checkpoint is visible per-task in the UI's **Judge** tab. On by default. See [Architecture §8](Architecture).
 
 ## Cross-task lessons (`lessons.md`)
 
@@ -114,7 +113,7 @@ A tool (`record_lesson`) the agent can call at any point to report a cross-cutti
 host/toolchain quirk, a discovered constraint — that should reach *every* later task, not just ones
 that happen to depend on the task that found it. Judge's own off-track recommendations and a
 budget-rescue reconnect's reason are recorded through the same path. Size-capped with deterministic
-dedup once the cap is crossed. On by default; native to this port. See [Architecture §9](Architecture).
+dedup once the cap is crossed. On by default. See [Architecture §9](Architecture).
 
 ## Operator intervention and pause-after-task
 

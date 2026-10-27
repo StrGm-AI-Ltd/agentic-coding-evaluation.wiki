@@ -8,8 +8,8 @@ See [Architecture](Architecture) for how these decisions are implemented.
 
 ## The 18 foundational design rules
 
-`docs/DESIGN.md` §18 distills the original project's design rules as "methodology, not code" — the
-standard this port is held to regardless of language. They're worth stating up front because almost
+`docs/DESIGN.md` §18 lays out 18 foundational design rules as "methodology, not code" — the
+standard ACE's implementation is held to. They're worth stating up front because almost
 every decision below is one of these rules applied to a specific piece of code:
 
 1. Fix the denominator; absence is failure; a crash can never raise a score; partial runs are never quoted.
@@ -33,10 +33,9 @@ every decision below is one of these rules applied to a specific piece of code:
 
 ## Scoring and the oracle
 
-**A single Docker gate, not per-script gating.** The original Python oracle probed Docker
-availability separately for each script; this port probes it once (`docker info`) and shares the
-result across every Docker-dependent check. Simpler, and avoids five checks disagreeing about whether
-infrastructure is up.
+**A single Docker gate, not per-script gating.** The oracle probes Docker availability once
+(`docker info`) and shares the result across every Docker-dependent check, rather than gating
+separately per script. Simpler, and avoids five checks disagreeing about whether infrastructure is up.
 
 **SKIPPED/INFRA exist specifically so infrastructure is never charged to the agent** (rule 4). Both are
 excluded from the scoring denominator but still **block** the headline `weighted_score_pct` — a run
@@ -140,10 +139,9 @@ mode — one the codebase explicitly flags as a lever worth re-checking if ACE e
 eviction (H2O/StreamingLLM/PyramidKV) inside oMLX itself, which is out of scope today since that's a
 third-party app's own internals, not something this codebase controls.
 
-**Two harnesses exist side by side — `ReferenceAgent` and `PiAgent` — because the original project
-added its own non-Pi reference agent specifically to control reasoning effort, compaction behaviour,
-and loop version, not to replace Pi.** This port carries that choice forward rather than retiring Pi:
-both are constructor-injected into `RunBench` and selected per run via `--harness=`.
+**Two harnesses exist side by side — `ReferenceAgent` and `PiAgent`.** `ReferenceAgent` exists
+specifically to control reasoning effort, compaction behaviour, and loop version, not to replace
+`PiAgent`: both are constructor-injected into `RunBench` and selected per run via `--harness=`.
 
 ## Docker and infrastructure
 
@@ -168,11 +166,6 @@ jOOQ — no external DB server or Testcontainers container backs it anymore. Pos
 elsewhere (as the sidecar the build-check container talks to, and inside the agent's *own* generated
 compose stack), but ACE's own bookkeeping no longer needs an external database server to run at all,
 simplifying both local development and the single-VM deployment story.
-
-**The single-run lock deliberately keeps the exact same path as the original Python sibling
-implementation** (`~/.cache/agentbench/run.lock`), rather than being renamed alongside the rest of the
-port. Two implementations that could otherwise race for the same local model server instead serialize
-against each other through the one shared lock file.
 
 ## The provider registry
 
@@ -217,4 +210,4 @@ run when a developer runs the test suite locally with Docker up.
 
 - [Architecture](Architecture) — the implementation these decisions shaped
 - [Features](Features) — the resulting capability list
-- [docs/DESIGN.md](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/docs/DESIGN.md) — the fuller design reference, including historical comparison to the original Python project
+- [docs/DESIGN.md](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/docs/DESIGN.md) — the fuller design reference

@@ -1,10 +1,9 @@
 # Architecture
 
-ACE (Agentic Coding Evaluation) is a Java 21 / Spring Boot port of an earlier Python CLI harness
-(`agentbench-trading`), plus a Vaadin 25 web front end. It drives a coding agent through a fixed,
-non-trivial build task (a small trading platform — Spring Boot + PostgreSQL + Flyway + React +
-Docker Compose microservices), then scores the result with an oracle that never trusts the agent's
-own word for anything.
+ACE (Agentic Coding Evaluation) is a Java 21 / Spring Boot backend plus a Vaadin 25 web front end. It
+drives a coding agent through a fixed, non-trivial build task (a small trading platform — Spring Boot
++ PostgreSQL + Flyway + React + Docker Compose microservices), then scores the result with an oracle
+that never trusts the agent's own word for anything.
 
 This page covers how the system is actually built, with citations into the real source. For the
 *why* behind the choices described here, see [Design Decisions](Design-Decisions). For a
@@ -96,17 +95,15 @@ saturates the local model server and/or the Docker daemon on its own.
   prefix cache serves it) plus a deterministic **per-task pack** (the task entry, its dependencies'
   *interfaces* only, repo tree, previous task's diff, test verification, and progress notes). A fixed
   `INTEGRATION` task always runs last. The class-level Javadoc also claims **parallel task waves** are
-  supported (`Packs.parallelPlanPack()` plus merge/conflict-handling code in `RunBench`) — this was
-  carried over from the original project's later work; its correctness under load was not
-  independently re-verified for this port.
+  supported (`Packs.parallelPlanPack()` plus merge/conflict-handling code in `RunBench`) — its
+  correctness under load has not been independently verified.
 
 Provenance and isolation, from `RunBenchSupport.java`:
 
 - A scrubbed environment is built for every agent subprocess, with `ACE_RUN_ID` set into it.
 - The workspace is git-snapshotted after every phase/task, so a run's artifact trail is reconstructible.
-- A single-run lock lives at `~/.cache/agentbench/run.lock` — deliberately the *same path* the
-  original Python sibling implementation uses, so the two can never race for the same local model
-  server.
+- A single-run lock lives at `~/.cache/agentbench/run.lock`, so concurrent runs never race for the
+  same local model server.
 
 **Validity** (`runner/Validity.java`) decides whether a finished run is even eligible to be scored or
 pooled: a run is invalid (recorded, but never ranked) on a non-budget agent crash, a `length` finish
@@ -169,7 +166,7 @@ plus an explicit `--context-window=<N>` is how every job against an external pro
    file-existence/size checks, directory-structure checks, and regex/text greps over
    (comment-stripped) source — none of S1–S9/M1–M4 does an AST parse.
 3. Probes Docker availability once (`docker info`), as a **single gate** for every Docker-dependent
-   check (the original Python oracle gated per-script; this port gates once).
+   check, rather than gating separately per script.
 4. If Docker is reachable: runs `BuildChecks` (B1/B2/B3) in a **pinned JDK container** with a real
    PostgreSQL sidecar, then — if any wanted id is C1/C2/F* — `ComposeChecks` (C1/C2 plus the
    black-box F-suite) against the agent's own `docker compose`-built stack.
@@ -214,7 +211,7 @@ CLI on `PATH` (reached through the ordinary scrubbed-environment `PATH`, no shim
   the oracle's clock.
 
 `docker_shim.sh` — an older script that auto-started Docker Desktop on the agent's first `docker` call
-— was removed entirely (not ported inline) in a commit that also dropped all Docker-lifecycle
+— was removed entirely in a commit that also dropped all Docker-lifecycle
 management from `DockerService`: ACE no longer starts or stops Docker Desktop itself, the operator
 owns that. `DockerService` today only probes whether Docker happens to be running and mirrors the
 Docker CLI plugins (e.g. `docker compose`) into the agent's fresh `HOME`.
@@ -222,7 +219,7 @@ Docker CLI plugins (e.g. `docker compose`) into the agent's fresh `HOME`.
 ### Calibration
 
 `reference/ReferenceServer.java` is a plain JDK `HttpServer` wrapping the same `TradingService` the
-real Spring controller serves, carrying the same **nine seeded bugs** as the original Python project
+real Spring controller serves, carrying **nine seeded bugs**
 (`float`, `selladd`, `no409`, `no422`, `asym`, `halfup`, `inclusive`, `noidem`, `hollow`). A dedicated
 `BlackboxCalibrationTest` proves, per bug, that *exactly* the scenario claiming to catch it fails, and
 that zero bugs means every scenario passes — this calibrates the oracle's own scenarios against
@@ -233,7 +230,7 @@ themselves rather than scoring any agent.
 `oracle/Scorer.java` turns a collection of `CheckResult`s into the headline numbers:
 
 - `denom` = Σ weight over every *counted* (non-SKIPPED/INFRA) check; `got` = Σ weight where `PASS`.
-- `pct = 100 * got / denom`, rounded with `HALF_EVEN` (Python's own `round()` semantics, for parity).
+- `pct = 100 * got / denom`, rounded with `HALF_EVEN`.
 - The same ratio restricted to the functional ids (F1–F9) gives `functional_score_pct`.
 - If **any** id was SKIPPED/INFRA, the run gets `partial_score_pct`/`partial_functional_score_pct`
   instead of the real `weighted_score_pct`/`functional_score_pct` — a partial run is never silently
@@ -241,8 +238,8 @@ themselves rather than scoring any agent.
 
 ## 8. Judge — mid-task trajectory checkpointing
 
-Not part of the original Python design — native to this port. `runner/Judge.java` is a separate LLM
-session, run every N agent turns within a task (`judge_every_n_turns`, default 10), that reads the
+`runner/Judge.java` is a separate LLM session, run every N agent turns within a task
+(`judge_every_n_turns`, default 10), that reads the
 task's goal, budget, diff-so-far, and recent trajectory, and replies with exactly one verdict line
 (`ON TRACK` / `OFF TRACK`) plus guidance injected as the agent's next turn when off-track. Consecutive
 off-track verdicts tighten the check-in cadence; near budget exhaustion the judge switches to a
@@ -252,7 +249,7 @@ defaults to **on**; task-scoped sessions only (plan/handoff/review sessions neve
 
 ## 9. Cross-task lessons — `lessons.md`
 
-Also native to this port. The per-task handoff mechanism only propagates a task's notes along its own
+The per-task handoff mechanism only propagates a task's notes along its own
 dependency edges, so a host/toolchain quirk one task discovers has no channel to reach a *later,
 unrelated* task — every task was independently rediscovering the same facts. `record_lesson(text)` is
 offered to the main task session, parallel-wave sessions, and both handoff paths; `RunBench.recordLesson()`
