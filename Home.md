@@ -11,7 +11,8 @@ For the project's own top-level docs, see the [repo README](https://github.com/S
 * **[Architecture](Architecture)** — how ACE is actually built: the two Gradle modules, the job queue and worker model, the benchmark runner (harness modes, agents, context composition, compaction), the scoring oracle and Docker-outside-of-Docker, the LLM provider registry, Preflight, and the Vaadin front end.
 * **[Features](Features)** — a comprehensive, grounded feature list: the 30-check scoring registry, gaming resistance, Judge, cross-task lessons, operator intervention, the provider registry, Groups/Compare, Experiments, and more.
 * **[Design Decisions](Design-Decisions)** — the *why* behind ACE's non-obvious choices, mined from the codebase's own "why, not what" comments: why SQLite, why one run at a time, why Docker-outside-of-Docker instead of a managed container service, why API keys are stored in plain text, why budget exhaustion is a result and not an invalidation, and more.
-* **[Task Ladder](Task-Ladder)** — every task "rung" ACE can run (`L1_migration_entity` … `L7_full_platform`, plus the plan-first `L3p_point_in_time`): what each one asks the agent to build, its budget, and the exact oracle checks it's scored on.
+* **[Task Ladder](Task-Ladder)** — every task "rung" ACE can run (`L1_migration_entity` … `L7_full_platform`, plus the plan-first `L3p_point_in_time`): what each one asks the agent to build, its default budget, and the exact oracle checks it's scored on.
+* **[Check Registry](Check-Registry)** — every one of the 30 oracle checks (`S1`…`F9`), what each actually verifies and how, grounded in its own checker implementation.
 
 ## User manual
 
@@ -26,7 +27,7 @@ A screenshot-driven walkthrough of the live UI, split by area:
 | Question | Page |
 |---|---|
 | How does the job queue/worker actually work? | [Architecture](Architecture#3-job-queue-and-worker-model) |
-| What does each oracle check verify? | [Features](Features#scoring-30-checks-6-categories-fixed-denominator) |
+| What does each oracle check verify? | [Check Registry](Check-Registry) |
 | What does each task rung (L1…L7, L3p) actually ask for? | [Task Ladder](Task-Ladder) |
 | Why is Docker-outside-of-Docker used instead of a managed container service? | [Design Decisions](Design-Decisions#docker-and-infrastructure) |
 | How do I create a benchmark job? | [User Manual: Jobs](User-Manual-Jobs#creating-a-job) |

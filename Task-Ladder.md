@@ -2,13 +2,22 @@
 
 `tasks/ladder.json` is the single source of truth for every task "rung" ACE can run — eight of them
 (`L1_migration_entity` … `L7_full_platform`, plus the plan-first variant `L3p_point_in_time`), each
-fixing four things at once: the task prompt text the agent actually reads, a wall-clock budget, the
-exact subset of [oracle checks](Features#scoring-30-checks-6-categories-fixed-denominator) it's scored
-on, and (so) a fixed scoring denominator. Choosing a rung in the New Job form shows all four
-immediately — see [User Manual: Jobs](User-Manual-Jobs#run); this page is the detailed reference.
-`oracle/RunOracle.java` looks a task's rung up by exact name and **throws** on anything unrecognized —
-there is no silent fallback to the full 77-point denominator (see
+fixing four things at once: the task prompt text the agent actually reads, a **default** wall-clock
+budget, the exact subset of oracle checks it's scored on (every id below links to its own entry in the
+[Check Registry](Check-Registry)), and (so) a fixed scoring denominator. Choosing a rung in the New
+Job form shows all four immediately — see [User Manual: Jobs](User-Manual-Jobs#run); this page is the
+detailed reference. `oracle/RunOracle.java` looks a task's rung up by exact name and **throws** on
+anything unrecognized — there is no silent fallback to the full 77-point denominator (see
 [Architecture §6](Architecture#6-the-oracle--scoring-without-trusting-the-agent)).
+
+**A rung's budget is a default, not a hard limit.** `JobCfgFactory` only writes `task_wall_sec` (and
+every other budget field — implementation, plan, handoff, wrap-up, parallel-plan, or a global
+override) into a job's own config when the matching `--task-wall`/etc. flag is actually present on
+`argv`; left blank, `RunBench.rungBudgets()` falls back to the rung's own `budget_sec` from
+`tasks/ladder.json` as the default split between plan and implementation time. Every budget below is
+therefore a per-job **parameter** an operator can override from the New Job form (or per already-run
+task, via that task's own Restart tab) — never a cap baked into the rung itself. Only the check
+subset and denominator are genuinely fixed per rung.
 
 ## One fixed domain, narrowed eight ways
 
@@ -32,7 +41,7 @@ rung with no smaller starting point to be *explicit* about.
 
 ## The rungs at a glance
 
-| Rung | Budget | Denominator | Checks | What it asks for |
+| Rung | Default budget | Denominator | Checks | What it asks for |
 |---|---|---|---|---|
 | [`L1_migration_entity`](#l1_migration_entity--budget-45-min-denominator-11) | 45 min | 11 | 7 | Scaffold `account-service` from an empty workspace: a Flyway migration and a money-correct `Account` entity with non-negative balance constraints, proven by a repository test. |
 | [`L2_one_endpoint`](#l2_one_endpoint--budget-60-min-denominator-27) | 60 min | 27 | 11 | Expose a full account/deposit HTTP contract behind docker compose, backed by an OpenAPI spec and HALF_EVEN-rounded deposits. |
@@ -44,15 +53,16 @@ rung with no smaller starting point to be *explicit* about.
 | [`L7_full_platform`](#l7_full_platform--budget-4-h-denominator-77-the-full-registry) | 4 h | 77 | all 30 | The full production trading platform end to end: microservices, a React frontend, an OpenAPI contract, and every correctness/money/state-machine rule, graded entirely from a clean checkout. |
 
 ("Checks" above counts oracle check **ids**, not weight — see each section below for the exact id
-list and [Features](Features#scoring-30-checks-6-categories-fixed-denominator) for what every id
-verifies and how much it's worth.)
+list and [Check Registry](Check-Registry) for what every id verifies and how much it's worth. "Default
+budget" is exactly that — overridable per job; see the note above.)
 
 ## Per-rung detail
 
 ### `L1_migration_entity` — budget 45 min, denominator 11
 
-**Checks:** `S6` `S9` `M1` `M2` `M3` `B1` `B2` — structure, lint, and build only; no `C1`/`C2`/`F*` ids
-at all. `B1`/`B2` still run inside Docker (Docker-outside-of-Docker, same as every other rung), but
+**Checks:** [`S6`](Check-Registry#s6) [`S9`](Check-Registry#s9) [`M1`](Check-Registry#m1)
+[`M2`](Check-Registry#m2) [`M3`](Check-Registry#m3) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
+— structure, lint, and build only; no `C1`/`C2`/`F*` ids at all. `B1`/`B2` still run inside Docker (Docker-outside-of-Docker, same as every other rung), but
 nothing is ever brought up as a running service — there's no compose file to check for, because this
 rung never produces one.
 
@@ -65,8 +75,11 @@ schema and entity at all" from everything that follows.
 
 ### `L2_one_endpoint` — budget 60 min, denominator 27
 
-**Checks:** `S4` `S6` `S7` `M1` `M2` `B1` `B2` `C2` `F5` `F6` `F7` — adds a compose file (`S4`), a
-parseable OpenAPI spec (`S7`), a live readiness check (`C2`), and the first functional/bespoke checks.
+**Checks:** [`S4`](Check-Registry#s4) [`S6`](Check-Registry#s6) [`S7`](Check-Registry#s7)
+[`M1`](Check-Registry#m1) [`M2`](Check-Registry#m2) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
+[`C2`](Check-Registry#c2) [`F5`](Check-Registry#f5) [`F6`](Check-Registry#f6) [`F7`](Check-Registry#f7)
+— adds a compose file (`S4`), a parseable OpenAPI spec (`S7`), a live readiness check (`C2`), and the
+first functional/bespoke checks.
 
 L1's entity now sits behind three real HTTP endpoints, served via `docker compose up` on
 `localhost:8080`: `POST /accounts` → 201, `GET /accounts/{id}` → 200/404, `POST
@@ -78,9 +91,11 @@ method, and status code above with no `default` responses (`F6` grades the imple
 
 ### `L3_point_in_time` — budget 75 min, denominator 34
 
-**Checks:** `M1` `M2` `M4` `B1` `B2` `B3` `C2` `F1` `F2` `F3` `F8` — keeps L2's account/deposit base and
-adds orders, plus the first mutation-kill check (`B3`) and the first real functional-correctness
-checks (`F1`–`F3`).
+**Checks:** [`M1`](Check-Registry#m1) [`M2`](Check-Registry#m2) [`M4`](Check-Registry#m4)
+[`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2) [`B3`](Check-Registry#b3) [`C2`](Check-Registry#c2)
+[`F1`](Check-Registry#f1) [`F2`](Check-Registry#f2) [`F3`](Check-Registry#f3) [`F8`](Check-Registry#f8)
+— keeps L2's account/deposit base and adds orders, plus the first mutation-kill check (`B3`) and the
+first real functional-correctness checks (`F1`–`F3`).
 
 On top of L2's endpoints: `POST /orders` (immediate fill at `limitPrice`, debiting/crediting the
 account) → 201 or 422 on insufficient funds/holdings, and `GET /accounts/{id}/holdings?asOf=<instant>`
@@ -93,8 +108,8 @@ and a point-in-time query between a buy and a later sell must show the position 
 
 ### `L3p_point_in_time` — budget 90 min, denominator 36 (plan-first)
 
-**Checks:** L3's own 11 ids, plus `P2` (plan subtasks carry id/goal/deps/criterion) — the one check
-`L3p` adds over `L3`, accounting for the entire +2 denominator difference.
+**Checks:** L3's own 11 ids, plus [`P2`](Check-Registry#p2) (plan subtasks carry id/goal/deps/criterion)
+— the one check `L3p` adds over `L3`, accounting for the entire +2 denominator difference.
 
 Identical feature scope and bespoke rules to `L3_point_in_time` — same orders-and-holdings scenario,
 same exclusive-`asOf` rule — but run through a **plan-first protocol**: the job's `phases` are
@@ -107,10 +122,11 @@ task is held constant.
 
 ### `L4_state_machine` — budget 75 min, denominator 24
 
-**Checks:** `M1` `B1` `B2` `C2` `F3` `F4` `F9` — notably **not** a superset of L3: `M4`/`F1`/`F2`/`F8`
-(the point-in-time-holdings checks) drop out entirely, replaced by `F4` (illegal state transitions)
-and `F9` (idempotency). L4 is a sideways move to a different feature of the same domain, not a
-deepening of L3.
+**Checks:** [`M1`](Check-Registry#m1) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2)
+[`C2`](Check-Registry#c2) [`F3`](Check-Registry#f3) [`F4`](Check-Registry#f4) [`F9`](Check-Registry#f9)
+— notably **not** a superset of L3: `M4`/`F1`/`F2`/`F8` (the point-in-time-holdings checks) drop out
+entirely, replaced by `F4` (illegal state transitions) and `F9` (idempotency). L4 is a sideways move
+to a different feature of the same domain, not a deepening of L3.
 
 Keeps accounts, deposits, and orders, but swaps point-in-time holdings out for a formal order state
 machine: `NEW → FILLED` or `NEW → CANCELLED`, both terminal. `POST /orders/{id}/cancel` → 200 on a
@@ -122,9 +138,10 @@ after the duplicate must be identical to after the first call.
 
 ### `L5_second_service` — budget 90 min, denominator 15
 
-**Checks:** `S4` `S5` `S6` `S9` `B1` `B2` `C1` `C2` — structure, build, and runtime only. Zero
-functional/bespoke checks (no `F*` ids at all): this rung scores genuine service decomposition, not
-feature correctness.
+**Checks:** [`S4`](Check-Registry#s4) [`S5`](Check-Registry#s5) [`S6`](Check-Registry#s6)
+[`S9`](Check-Registry#s9) [`B1`](Check-Registry#b1) [`B2`](Check-Registry#b2) [`C1`](Check-Registry#c1)
+[`C2`](Check-Registry#c2) — structure, build, and runtime only. Zero functional/bespoke checks (no
+`F*` ids at all): this rung scores genuine service decomposition, not feature correctness.
 
 The first multi-service rung: three Spring Boot services — `account-service`, `order-service` (calls
 account-service's own HTTP API to debit the account on an immediate fill), and `market-service`
@@ -136,8 +153,10 @@ requires ≥3 non-DB services healthy).
 
 ### `L6_compose_health` — budget 60 min, denominator 10
 
-**Checks:** `S4` `S5` `B1` `C1` `C2` — the smallest denominator of any multi-service rung, and the only
-rung with zero lint/functional checks of any kind. Purely a test of compose-level orchestration.
+**Checks:** [`S4`](Check-Registry#s4) [`S5`](Check-Registry#s5) [`B1`](Check-Registry#b1)
+[`C1`](Check-Registry#c1) [`C2`](Check-Registry#c2) — the smallest denominator of any multi-service
+rung, and the only rung with zero lint/functional checks of any kind. Purely a test of compose-level
+orchestration.
 
 Three *minimal* services this time (`gateway`, `account-service`, `market-service`, each exposing only
 `GET /health`) with real Docker healthchecks and `depends_on: condition: service_healthy` ordering —
@@ -147,8 +166,8 @@ return 200 once its dependencies are actually up, not just once the gateway proc
 
 ### `L7_full_platform` — budget 4 h, denominator 77, the full registry
 
-**Checks:** `all` — every one of the 30 registered checks, including `S1`–`S3`/`S8` and all three
-`P1`–`P3` planning checks, none of which any other rung scores at all (confirmed directly against
+**Checks:** `all` — every one of the [30 registered checks](Check-Registry), including `S1`–`S3`/`S8`
+and all three `P1`–`P3` planning checks, none of which any other rung scores at all (confirmed directly against
 `tasks/ladder.json`: no `L1`–`L6` rung's own checks array lists a single `S1`/`S2`/`S3`/`S8`/`P1`/`P3`
 id — only `L7` does, via `"checks": "all"`, and only `L3p` separately opts into `P2`). `docs/TASK_DEFINITION.md`,
 `docs/IMPLEMENTATION_PLAN.md`, and `docs/PROGRESS.md` existing at all (`S1`–`S3`) and React appearing
@@ -173,9 +192,12 @@ setting works and how it interacts with parallel planning.
 
 ## See also
 
-- [Features: Scoring](Features#scoring-30-checks-6-categories-fixed-denominator) — what every check id
-  verifies, its weight, and how `CheckStatus` (`PASS`/`FAIL`/`NOT_ATTEMPTED`/`SKIPPED`/`INFRA`) works
+- [Check Registry](Check-Registry) — what every check id verifies and how, grounded in each checker's
+  own implementation
+- [Features: Scoring](Features#scoring-30-checks-6-categories-fixed-denominator) — weights and how
+  `CheckStatus` (`PASS`/`FAIL`/`NOT_ATTEMPTED`/`SKIPPED`/`INFRA`) works
 - [Architecture §2: What is being measured](Architecture#2-what-is-being-measured) and
   [§6: The oracle](Architecture#6-the-oracle--scoring-without-trusting-the-agent)
-- [User Manual: Jobs](User-Manual-Jobs#run) — picking a rung in the New Job form
+- [User Manual: Jobs](User-Manual-Jobs#run) — picking a rung, and overriding its default budgets, in
+  the New Job form
 - [Design Decisions](Design-Decisions) — the *why* behind several of ACE's other non-obvious choices

@@ -19,7 +19,8 @@ applicable check id — a missing record is scored as `FAIL`, never silently dro
 | Functional | F1–F6 | 5,5,5,5,5,4 | buy/sell symmetry; point-in-time query; insufficient-balance → 422; illegal-transition → 409; exact decimal round-trip; responses conform to the OpenAPI contract |
 | Bespoke | F7–F9 | 5 each | HALF_EVEN deposit rounding; exclusive `asOf` boundary with echo; `Idempotency-Key` repeat → same order, 200, no re-execution |
 
-Total weight: **77**. `CheckStatus` has five values: `PASS`, `FAIL`, `NOT_ATTEMPTED` (feature simply
+See the [Check Registry](Check-Registry) for every id's own detailed mechanics, grounded in its
+checker's own implementation. Total weight: **77**. `CheckStatus` has five values: `PASS`, `FAIL`, `NOT_ATTEMPTED` (feature simply
 absent — still a FAIL), `SKIPPED` (infra unavailable *before* the check ran), `INFRA` (infra failed
 *mid*-check). SKIPPED/INFRA are excluded from the denominator but still **block** a full-score
 headline — a run missing Docker never gets to claim a clean 100%, it gets a `partial_*` score instead.
@@ -30,9 +31,10 @@ headline — a run missing Docker never gets to claim a clean 100%, it gets a `p
 `L1_migration_entity` (denominator 11, no C1/C2 compose/runtime checks — though it still includes
 B1/B2, which run inside Docker via Docker-outside-of-Docker), `L3p_point_in_time`
 (plan-first variant, denominator 36), up to `L7_full_platform` (the full 77). A rung also fixes the
-task prompt text and the wall-clock budget. Choosing a rung in the New Job form immediately shows its
-budget and check list (see [User Manual: Jobs](User-Manual-Jobs)). See the
-[Task Ladder](Task-Ladder) for what every rung actually asks the agent to build.
+task prompt text and a *default* wall-clock budget — a per-job parameter, overridable from the New Job
+form, not a cap baked into the rung. Choosing a rung there immediately shows its default budget and
+check list (see [User Manual: Jobs](User-Manual-Jobs)). See the [Task Ladder](Task-Ladder) for what
+every rung actually asks the agent to build.
 
 ### Build checks, made evidential
 
@@ -199,4 +201,5 @@ task's before/after changes.
 - [Architecture](Architecture) — how all of the above is actually implemented
 - [Design Decisions](Design-Decisions) — why several of these are shaped the way they are
 - [Task Ladder](Task-Ladder) — every task rung in detail
+- [Check Registry](Check-Registry) — every oracle check in detail
 - [User Manual](User-Manual-Jobs) — screenshots of every feature above in the live UI
