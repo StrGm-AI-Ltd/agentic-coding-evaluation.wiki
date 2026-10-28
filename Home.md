@@ -2,6 +2,8 @@
 
 **ACE (Agentic Coding Evaluation)** is a reproducible framework for evaluating AI coding agents, models, and agent harnesses under controlled conditions — built by StrGm AI Ltd. It drives a coding agent through a frozen, non-trivial build task (a small multi-service trading platform) and scores the result with an independent oracle that never trusts the agent's own word for anything.
 
+**ACE's goal is narrower and more practical than a leaderboard: finding which model, harness mode, and hyperparameters actually get a coding task done well — on your own hardware if you're running a local model, or against whichever [external provider](User-Manual-Providers#llm-providers) you've configured.** Configure any of those per job in [Queue](User-Manual-Jobs#creating-a-job), or run a templated, repeated A/B batch in [Experiments](Features#experiments), then check [Compare](User-Manual-Results#compare) and [Groups](User-Manual-Results#groups--the-pooled-leaderboard) to see which configuration wins for your setup.
+
 This wiki is the reference documentation for ACE: how it's built, why it's built that way, and how to actually use it.
 
 For the project's own top-level docs, see the [repo README](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation#readme), [`docs/DESIGN.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/docs/DESIGN.md) (the authoritative, code-checked design reference), and [`DEPLOY.md`](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/blob/main/DEPLOY.md) (deploying `ace-service` + `ace-ui-vaadin` behind Caddy on a plain VM).
