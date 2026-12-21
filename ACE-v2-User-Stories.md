@@ -111,6 +111,8 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK90 | Ask an assistant built into ACE's UI how a feature works or how to do something (set up a comparison, read a result), and get an answer drawn from ACE's documentation, with links to it | M2 | Owner |
 | TK91 | Have the assistant know which page I'm on and what it shows (a run, a comparison, a result), and answer about that | M3 | Owner |
 | TK92 | Ask the assistant to act for me (start a job, set up a comparison), seeing and confirming each action before it runs, and never able to do anything I couldn't | Later | Owner |
+| TK93 | Read, inside ACE, how to set it up against my model server and run my first comparison, with every setting explained | M1 | Owner |
+| TK94 | Read, beside each result, what every score and check means, how the score adds up, and how sure a comparison is | M2 | Owner |
 
 ## Harness or agent developer (HD)
 
@@ -173,6 +175,7 @@ Compares harness configurations (compaction, prompts, agent loops, budgets) on t
 | HD53 | Give a script or CI job a key of its own that can only start runs on chosen tasks and read their results, which a person can revoke | M3 | Types agent |
 | HD54 | Publish an experiment's runs as a dataset, with its licence, a description of how it was made, and its transcripts protected from scrapers that collect training data | M3 | Type agents |
 | HD55 | Run a team of agents that work together over A2A (an orchestrator and several coding agents) as one setup, and compare it with a single agent on the same task and model (HD15, AD7) | M3 | Owner |
+| HD56 | Read, inside ACE, how to write each kind of plugin (an agent tool, a run check, a scoring rule, a scenario) and the contract my own agent must meet (HD51), with a working example of each | M2 | Owner |
 
 ## Model or inference provider (MP)
 
@@ -200,6 +203,7 @@ Shows how its model does at agentic coding: a model lab, a hosted inference prov
 | MP18 | Set a spending cap on an experiment, and have ACE pause it when the cap is reached | M2 | Personas |
 | MP19 | Report a published result I believe is wrong, and see how it was resolved, with the result marked as disputed until then | M3 | Personas |
 | MP20 | Re-run a fixed comparison on a schedule, or after each change to the serving stack, and be told when success or speed drops beyond run-to-run noise | M3 | Personas |
+| MP21 | Read how ACE ran and scored a published comparison (its tasks, repeats, checks and settings), so I can reproduce it on my own stack | M3 | Owner |
 
 ## Self-hosting platform team (DO)
 
@@ -226,6 +230,7 @@ Runs models for a team of engineers on the company's own servers, with DEALER + 
 | DO17 | ~~Get a recommendation of the set of models and placements to offer, given my hardware, my outside providers and a quality bar, ranked by cost per successful task~~ Withdrawn by the owner on 2026-12-21: ACE knows models, not hardware; choosing placements is DECK's job (dealer-deck SM20) | – | Personas |
 | DO18 | Schedule ACE's runs through DEALER for hours when the boards are quiet | Later | Personas |
 | DO19 | Check that the coding agents our engineers use work with our serving stack at all (its API format, tool calls and reasoning) before we roll it out | M2 | Types agent |
+| DO20 | Read, inside ACE, how to run it through DEALER or another gateway, on our own servers, with every setting explained | M2 | Owner |
 
 ## ACE developer (AD)
 
@@ -244,6 +249,7 @@ proves it.
 | AD7 | Have the coding agent accept tasks over the A2A protocol, describing what it can do in an Agent Card, so an orchestrator can combine it with other agents in a software factory | CI runs an A2A client that reads the agent's Agent Card, sends it a coding task, follows the task to its end and gets its result, with no change to the agent's core | M2 | Owner |
 | AD8 | Have ACE's checks and scoring accept tasks over A2A, so a software factory's orchestrator can ask ACE to check a coding agent's work, as its validator | CI runs an A2A client that sends ACE a finished workspace and gets back each check's outcome and the score, the same as an ACE run gives for that workspace | M3 | Owner |
 | AD9 | Have the sandbox the agents work in built as a separate solution, so the coding agent, ACE's checks and other products, such as a coding factory, can use it | Research on existing open-source sandboxes ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) comes first, and decides whether one is adopted behind the sandbox's contract or built. Then the sandbox runs a coding task's commands in CI with no ACE or agent code present, and an architecture rule fails ACE's build, and the agent's, if either reaches it other than through that contract | M1 | Owner |
+| AD10 | Have ACE's documentation built into ACE and changed in the same pull request as the code it describes, so it always matches the version that runs (the code conventions' built-in documentation rule) | CI's end-to-end run serves the documentation from ACE itself, checks that every link in it resolves, and runs each example command it gives | M1 | Owner |
 
 ## Details from v0.x's UI, for acceptance criteria
 
