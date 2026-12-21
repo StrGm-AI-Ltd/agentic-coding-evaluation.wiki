@@ -18,7 +18,7 @@ For the project's own top-level docs, see the [repo README](https://github.com/S
 
 ## ACE v2
 
-* **[ACE v2 User Stories](ACE-v2-User-Stories)** — the user stories for ACE v2, a rewrite planned story first, by type of user and milestone; reviewed on [#751](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/751).
+* **[ACE v2 User Stories](ACE-v2-User-Stories)** — the user stories for ACE v2, by type of user, each with its milestone. ACE v2 is a rewrite that starts from its stories. Review comments go to [#751](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/751).
 
 ## User manual
 
