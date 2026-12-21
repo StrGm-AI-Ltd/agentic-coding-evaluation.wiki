@@ -132,7 +132,7 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK73 | Get a notification when a long experiment finishes, fails or stops making progress, without keeping its page open | M2 | Personas |
 | TK74 | Run a scenario as a series of levels, from easy to hard. Then a small model shows the level where it stops succeeding, instead of scoring zero on everything | M1 | Personas |
 | TK75 | Run tasks a model can't have memorised: a fresh variant of a scenario each time (other names, rules and data) | M3 | Personas |
-| TK76 | Get recommendations that fit my priorities and my limits on time and speed. ACE recommends the setup that succeeds most, and the fastest setup that still succeeds often enough. ACE excludes setups that break my limits | M2 | Personas |
+| TK76 | Get recommendations that fit my priorities and my limits on time, speed and memory. ACE recommends the setup that succeeds most, the fastest setup that still succeeds often enough, and the setup that leaves the most memory free. ACE excludes setups that break my limits | M2 | Personas |
 | TK77 | Compare my best local setup with a hosted model on cost per successful task. For the local cost, I set a price per hour for my own model server. The price covers the hardware, spread over its working life, plus electricity. The hosted cost comes from the hosted price | M2 | Personas |
 | TK78 | Make a task from a commit in one of my own repositories, without writing a plugin. The code before the commit is the start, and the commit's tests are the check | M2 | Personas |
 | TK79 | Keep my tasks, code and results on my machine: ACE sends nothing anywhere unless I choose to share it | M1 | Personas |
@@ -481,9 +481,10 @@ TK49's DEALER details. BC1 to BC7 cover:
 - **ACE knows models, not hardware (TK1, TK26, DO17), decided by the owner on 2026-12-21:**
   - ACE runs against the models a server offers, real or virtual. It never reads a description of the hardware to plan a run, and it never decides a placement or a split.
   - ACE stores, with each run, the serving side's own description of what served it. That's DECK's profile with its workers and split, or a tinkerer's own words. ACE shows this data, exports it and filters on it, but never computes with it.
-  - Cost comes from a price or a power figure set for each model, or from what DEALER reports (dealer-deck BC4). It never comes from hardware specifications.
+  - ACE may compute with figures attached to each model: its price, its power draw and the memory it takes. They come from the model's server, or the tinkerer sets them. They describe the model as it's served, not the machine. The owner chose this on 2026-12-21, over allowing only a price.
+  - Cost comes from these figures, or from what DEALER reports (dealer-deck BC4). It never comes from hardware specifications.
   - Splits are compared as profiles whose placement DECK's server manager pinned ([dealer-deck#492](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/492)). DECK still chooses placements for everyone else.
-  - TK1 and DO17 were withdrawn. TK15, TK19, TK26, TK67, TK72, TK76, TK77, DO3, DO6 and DO11 were reworded.
+  - TK1 and DO17 were withdrawn. TK15, TK19, TK26, TK67, TK72, TK76, TK77, DO3, DO6 and DO11 were reworded. With the figures above, TK76 got its memory criterion back.
 - **Decided by the owner on 2026-12-20, from the personas:**
   - **Bringing your own agent (HD51):** the contract for an external agent is versioned from its first release, like the results API. The agent receives the task, the workspace and the model's endpoint, and returns a result.
   - **Public rankings (MP13, MP14):** a public ranking counts only comparisons that were registered before they ran, or runs that the hosted ACE made itself.
