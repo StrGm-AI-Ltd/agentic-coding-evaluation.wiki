@@ -439,8 +439,8 @@ From the owner's assistant stories (2026-12-21):
   Second, the assistant has no way of its own to send data out.
 
 **Needs from DEALER + DECK:** some stories need DEALER + DECK's benchmarking client stories, BC1 to BC7, in
-[dealer-deck#151](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/151). These are DO1 to DO3, DO10, DO11 and TK49's
-DEALER details. BC1 to BC7 cover:
+[dealer-deck#151](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/151). These stories are DO1 to DO3, DO10, DO11 and
+TK49's DEALER details. BC1 to BC7 cover:
 - the profile and server that answered each request;
 - the request's boards and split;
 - its queue and loading time;
@@ -529,7 +529,7 @@ fifth type. The fifth type, the ACE developer (AD), was added by the owner on th
 
 Before its milestone is modelled, each assumption gets an experiment whose code is thrown away afterwards:
 - **M1's scenario separates mid-size local models:** if the scenario is too hard, every setup scores zero, and the comparison says nothing. A series of levels (TK74) solves this.
-- **Model servers report what they did:** the sampling values they applied, and how much of each prompt came from their cache (TK49, HD30). This covers llama.cpp, MLX-based servers and hosted endpoints.
+- **Model servers report what they did:** the sampling values they applied, and how much of each prompt came from their cache (TK49, HD30). This assumption is about llama.cpp, MLX-based servers and hosted endpoints.
 - **A sandbox that works on macOS and Linux** keeps an agent inside it. It doesn't break the tools a coding task needs, such as Docker, Gradle and a database (TK3, TK7). The research on existing sandboxes (AD9, [#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) chooses what this experiment tries.
 - **A few repeated runs are enough** for people to trust a recommendation (TK5, TK6).
 - **A plan can be scored reliably** (HD10, HD11, TK16), in one of three ways:
