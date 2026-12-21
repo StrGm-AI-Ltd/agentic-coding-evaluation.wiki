@@ -16,6 +16,10 @@ For the project's own top-level docs, see the [repo README](https://github.com/S
 * **[Task Ladder](Task-Ladder)** — every task "rung" ACE can run (`L1_migration_entity` … `L7_full_platform`, plus the plan-first `L3p_point_in_time`): what each one asks the agent to build, its default budget, and the exact oracle checks it's scored on.
 * **[Check Registry](Check-Registry)** — every one of the 30 oracle checks (`S1`…`F9`), what each actually verifies and how, grounded in its own checker implementation.
 
+## ACE v2
+
+* **[ACE v2 User Stories](ACE-v2-User-Stories)** — the user stories for ACE v2, a rewrite planned story first, by type of user and milestone; reviewed on [#751](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/751).
+
 ## User manual
 
 A screenshot-driven walkthrough of the live UI, split by area:
