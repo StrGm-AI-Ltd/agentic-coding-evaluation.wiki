@@ -25,10 +25,31 @@
   - "core": ACE's basic purpose;
   - "new": no earlier source.
 - **Milestones, proposed for review:**
-  - **M1, the proof of concept:** a tinkerer points ACE at their own model server. They run one coding task on two or more setups, in a sandbox. They get scored results and a recommendation.
-  - **M2, useful day to day:** watching and steering runs, custom tasks, richer scoring, external agents and providers, and the results from v0.x carried over.
+  - **M1, the proof of concept:** a tinkerer connects ACE to their own model server. They run one coding task on two or more setups, in a sandbox. They get scored results and a recommendation.
+  - **M2, useful day to day:** watching and steering runs, custom tasks, richer scoring, external agents and providers, and the results from v0.x imported.
   - **M3, shared and hosted:** sign-in, published results that others can check, an API for other tools, and DEALER + DECK measured against single setups.
   - **Later:** wanted, but not scheduled.
+- **Terms used on this page:**
+  - **Task:** one piece of coding work that an agent must do.
+  - **Scenario:** a set of tasks with their golden results and checks, such as coding an accounting system.
+  - **Check:** a test that decides whether part of a task succeeded.
+  - **Harness:** the agent's code around the model: its prompts, tools, loop and compaction.
+  - **Compaction:** shortening the agent's context when the context gets full.
+  - **Setup:** a model, a harness and their settings.
+  - **Run:** one setup working on a task or a scenario, from the start to the score.
+  - **Job:** one run in ACE's queue.
+  - **Comparison or experiment:** two or more setups, called arms, run on the same tasks. Each arm runs several times, and each time is a repeat.
+  - **Model server:** the program that serves a model on someone's own hardware, such as llama.cpp or oMLX.
+  - **Endpoint:** the address where a model server or a hosted provider answers requests.
+  - **Sandbox:** the isolated place where an agent's commands run.
+  - **Serving description:** what served a run, in the serving side's own words.
+  - **DEALER + DECK:** StrGm AI's model router (DEALER) and model servers (DECK). A profile is one model served one way on one DECK server. A BC-250 is a board that DECK runs models on.
+  - **UI:** user interface.
+  - **API:** an interface that other programs use.
+  - **CI:** continuous integration, the automatic build and tests on every pull request.
+  - **MCP:** the Model Context Protocol, which connects an agent to tools.
+  - **A2A:** the Agent2Agent protocol, which connects agents to each other.
+  - **KV cache:** the model server's stored work on the text it has already read, which it reuses.
 
 ## Local-model tinkerer (TK)
 
@@ -37,29 +58,29 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | Id | Story | Milestone | From |
 |---|---|---|---|
 | TK1 | ~~Describe my hardware once (memory, compute, model servers), and ACE plans every run within it~~ Withdrawn by the owner on 2026-12-21: ACE knows models, not hardware | – | [#67](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/67), [#665](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/665) |
-| TK2 | Point ACE at the model server I run (oMLX, llama.cpp or any OpenAI-compatible endpoint). ACE then finds the server's models and their context limits | M1 | [#23](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/23), [#25](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/25), [#709](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/709) |
+| TK2 | Connect ACE to the model server I run, such as oMLX, llama.cpp or any OpenAI-compatible endpoint. ACE then finds the server's models and their context limits | M1 | [#23](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/23), [#25](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/25), [#709](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/709) |
 | TK3 | Run ACE's worker on macOS or Linux | M1 | new |
-| TK4 | Run a coding task with a model and a harness I choose, and get a scored result: each check, the tokens and the wall time | M1 | core |
+| TK4 | Run a coding task with a model and a harness that I choose. Then get a scored result: each check, the tokens and the wall time | M1 | core |
 | TK5 | Compare two or more setups on the same task, with repeats. See which setup wins, and how sure the result is | M1 | [#663](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/663), [#35](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/35) |
 | TK6 | When a comparison ends, get a recommendation: which setup to run on my hardware, and why | M1 | [#66](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/66) |
 | TK7 | Know that an agent can't touch anything on my machine outside its sandbox | M1 | [#519](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/519), [#562](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/562), [#706](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/706), [#329](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/329) |
 | TK8 | Before I start a run, see an estimate of its wall time | M2 | [#68](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/68) |
-| TK9 | Watch a run live: the model's output as it arrives, the tool calls and their results, the current task, and the turns, tokens and speed | M2 | [#6](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/6), [#313](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/313), Owner |
+| TK9 | Watch a run live. I see the model's output as it arrives, and each tool call with its result. I also see the current task, the turns, the tokens and the speed | M2 | [#6](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/6), [#313](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/313), Owner |
 | TK10 | Pause, resume or cancel a run or a whole experiment without losing its work | M2 | [#15](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/15), [#317](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/317) |
 | TK11 | Throughout a run, see the prefill and decode speeds and the context size | M2 | [#28](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/28), [#55](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/55) |
-| TK12 | Add a new scenario as a plugin, with its golden results and anti-gaming tests, without changing ACE's core. Examples: coding an accounting system, designing a database schema, planning a project's implementation | M2 | [#3](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/3), [#22](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/22), Owner |
+| TK12 | Add a new scenario as a plugin, without changing ACE's core. The scenario comes with its golden results and anti-gaming tests. Examples include coding an accounting system, designing a database schema and planning a project's implementation | M2 | [#3](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/3), [#22](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/22), Owner |
 | TK13 | Keep my v0.x results: v2 imports them, and I can still compare new runs with them | M2 | new |
 | TK14 | Let ACE tune a task's parameters against a baseline run, until the results stop improving | Later | [#322](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/322), [#220](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/220), [#338](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/338) |
 | TK15 | Share my results. Instead of running a setup again, use other people's results for the same models on hardware like mine. Their serving description tells me which hardware they used | Later | [#69](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/69), [#318](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/318) |
 | TK16 | See how well the models I can run plan an implementation, next to stronger models. Then I know whether my model can plan on its own | M2 | Ideas |
-| TK17 | Let a stronger model plan and my model implement, and compare that with my model alone, on success and cost | Later | Ideas |
+| TK17 | Let a stronger model plan, and my model implement the plan. Compare this pair with my model alone, on success and cost | Later | Ideas |
 | TK18 | For a model I want to run, find the quantisation, KV-cache precision and context size that work best on my hardware | M2 | Notes |
 | TK19 | See what a run cost in electricity, next to its tokens and wall time. The cost comes from the power figure that the model's server reports, or from a figure I set for the model | M2 | Notes, [#41](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/41) |
 | TK20 | Know that my provider API keys never reach the agent, its workspace, the logs or the recorded results | M1 | Notes |
 | TK21 | Spread one job's tasks across several machines I own, so the job finishes sooner. Each machine serves its own model | Later | Notes |
-| TK22 | Turn my best-scoring runs into a fine-tuning set, so my model learns what worked | Later | Notes |
-| TK23 | Step into a run with my own questions and commands. ACE records each intervention word for word, with what I asked the agent to do instead. ACE marks the run as assisted, and the run never counts in the rankings | M2 | [#520](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/520), Owner |
-| TK24 | Add agent tools, compaction strategies and memory mechanisms as plugins of ACE's agent (AD1), so every product that uses the agent gets them. Each plugin appears in ACE's UI, with its parameters, where I choose it, with no change to the UI. For example, a new compaction strategy appears among a run's compaction choices | M2 | Owner |
+| TK22 | Make a fine-tuning set from my best-scoring runs, so my model learns what worked | Later | Notes |
+| TK23 | Intervene in a run with my own questions and commands. ACE records each intervention word for word, with what I asked the agent to do instead. ACE marks the run as assisted, and the run never counts in the rankings | M2 | [#520](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/520), Owner |
+| TK24 | Add agent tools, compaction strategies and memory mechanisms as plugins of ACE's agent (AD1), so every product that uses the agent gets them. Each plugin appears with its parameters in ACE's UI, where I choose it. The UI doesn't need to change. For example, a new compaction strategy appears among a run's compaction choices | M2 | Owner |
 | TK25 | Get test results for models, configurations and harnesses through an API. Then other agentic systems can choose the model and configuration to use for a task | M3 | [#62](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/62), [#21](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/21), Owner |
 | TK26 | Compare the placements that the server manager has pinned in DECK's profiles, to see how much a split costs in speed and success. For example, a model split across two BC-250 boards against the same model on one board | M3 | Owner, dealer-deck SM21, [dealer-deck#492](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/492) |
 | TK27 | Add a new run check as a plugin that any scenario can use, without changing ACE's core | M2 | Owner |
@@ -72,34 +93,34 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK34 | When a list is empty, see what to do next | M2 | UI |
 | TK35 | Have live pages update without losing my scroll position, selected text or half-typed input | M2 | UI |
 | TK36 | When a live view loses its connection, see a warning, so I don't trust numbers that have stopped updating | M2 | UI |
-| TK37 | Zoom in on any chart and move along it, to look at one part of a long run | M3 | UI |
+| TK37 | Zoom in on any chart and scroll along it, to see one part of a long run | M3 | UI |
 | TK38 | Use ACE in a narrow window, with a navigation menu that I can hide | M3 | UI |
 | TK39 | Where I set each setting, read what it does and what its default is | M2 | UI |
 | TK40 | Start a run by choosing only a task and a model, with every other setting given a sensible default | M1 | UI |
 | TK41 | Have the jobs on my machine run one at a time, so that no job distorts another job's measurements | M1 | UI |
-| TK42 | See every job in the queue with its status, priority, experiment arm, repeat and start time, updating as it changes | M2 | UI |
+| TK42 | See every job in the queue, updated as it changes. For each job, see its status, priority, experiment arm, repeat and start time | M2 | UI |
 | TK43 | At the top of a job's page, see why the job is blocked, failed or has no scored result yet. From there, go to whatever is blocking it | M2 | UI |
 | TK44 | Move a waiting job ahead of others, or give it a priority when I queue it | M2 | UI |
-| TK45 | Before I queue a scenario, see what it asks for, its time budget, and every check it's scored on, with each check's weight | M2 | UI |
+| TK45 | Before I queue a scenario, see what it asks for and its time budget. Also see every check it's scored on, with the check's weight | M2 | UI |
 | TK46 | Pick a model I've run before, even when its server no longer lists it | M2 | UI |
 | TK47 | Give a run or an experiment my own name, or let ACE name it | M2 | UI |
 | TK48 | Set a run's sampling settings: temperature, top-p, top-k, repetition penalty and reasoning effort. Also set the largest output per request, and how long to wait for the first token | M2 | UI |
-| TK49 | See every setting and version that produced a result: models, quantisation, harness, checks, model server, toolchain, and the context size ACE measured | M2 | UI |
+| TK49 | See every setting and version that produced a result. That includes the models, quantisation, harness, checks, model server and toolchain, and the context size that ACE measured | M2 | UI |
 | TK50 | See the code each task changed, including its new files: live while the task runs, and final once it's done | M2 | UI |
-| TK51 | Get back the work that a restart discarded | M2 | UI |
+| TK51 | Recover the work that a restart discarded | M2 | UI |
 | TK52 | See the true cost of a restarted run: all its attempts, not only the last one | M2 | UI |
-| TK53 | Browse, filter and sort finished runs by task, model, harness, score, validity, wall time, tokens and start time | M2 | UI |
-| TK54 | See whether I can trust a run's result. ACE shows whether the run is valid, and why. It shows whether the run was left out of the rankings because something else used the machine. It also shows whether some checks couldn't run, so the run was only partly scored | M1 | UI |
+| TK53 | Browse, filter and sort finished runs. I can filter and sort them by task, model, harness, score, validity, wall time, tokens and start time | M2 | UI |
+| TK54 | See whether I can trust a run's result. ACE shows whether the run is valid, and why. It shows whether the run was excluded from the rankings because something else used the machine. It also shows whether some checks couldn't run, so the run was only partly scored | M1 | UI |
 | TK55 | Read a run's result files in the browser, formatted, or download them as they are | M2 | UI |
 | TK56 | See which checks a setup passes every time, sometimes or never across repeats | M2 | UI |
 | TK57 | See a permanent leaderboard of setups, built from every valid run that can be compared. A setup is ranked only when it has enough runs. A group with fewer runs is marked as only indicative | M2 | UI |
-| TK58 | Check that my machine can run a task: the container runtime, git, the build tools, the model server and the model. If it can't, ACE holds the job back and says why, instead of failing it part of the way through | M1 | UI |
-| TK59 | See where a run's time went: prompt processing, generation, tools (builds, tests, installs) and the harness's own time | M2 | Personas |
+| TK58 | Check that my machine can run a task: the container runtime, git, the build tools, the model server and the model. If my machine can't, ACE stops the job before it starts, and says why. The job doesn't fail part of the way through | M1 | UI |
+| TK59 | See where a run's time went: prompt processing, generation, tools and the harness's own time. Tools include builds, tests and installs | M2 | Personas |
 | TK60 | See reasoning tokens apart from answer tokens, in count, time and cost | M2 | Personas |
 | TK61 | See how success falls as the agent's context fills, not only how speed falls. Then I can pick a context size that is worth the memory it takes | M2 | Personas |
 | TK62 | Before a comparison starts, see how many repeats it needs to show the smallest difference that matters to me. After the comparison ends, if the result is still unclear, see how many more repeats would make it clear | M2 | Personas |
 | TK63 | See how reliably a setup succeeds: the share of tasks it solved in every repeat, next to its average success rate | M2 | Personas |
-| TK64 | See results broken down by kind of coding work (language, framework, new code or changes to existing code) and by difficulty | M3 | Personas |
+| TK64 | See results grouped by difficulty, and by kind of coding work: the language, the framework, and new code or changes to existing code | M3 | Personas |
 | TK65 | Start a new run from a past run's exact setup, changing only what I choose | M2 | Personas |
 | TK66 | Mark a comparison as my baseline. When I run a new version of my model server, model file or harness, ACE compares the new results with the baseline. If the new results are worse by more than the usual difference between two runs of the same setup, ACE shows a warning | M2 | Personas |
 | TK67 | Export a comparison or an experiment as one machine-readable file, to share or analyse without a hosted service. The file holds the setup, the serving description, the scores, the transcripts and the measurements for each request | M2 | Personas |
@@ -111,22 +132,22 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK73 | Get a notification when a long experiment finishes, fails or stops making progress, without keeping its page open | M2 | Personas |
 | TK74 | Run a scenario as a series of levels, from easy to hard. Then a small model shows the level where it stops succeeding, instead of scoring zero on everything | M1 | Personas |
 | TK75 | Run tasks a model can't have memorised: a fresh variant of a scenario each time (other names, rules and data) | M3 | Personas |
-| TK76 | Get recommendations that fit my priorities and my limits on time and speed. ACE recommends the setup that succeeds most, and the fastest setup that still succeeds often enough. It leaves out setups that break my limits | M2 | Personas |
+| TK76 | Get recommendations that fit my priorities and my limits on time and speed. ACE recommends the setup that succeeds most, and the fastest setup that still succeeds often enough. ACE excludes setups that break my limits | M2 | Personas |
 | TK77 | Compare my best local setup with a hosted model on cost per successful task. For the local cost, I set a price per hour for my own model server. The price covers the hardware, spread over its working life, plus electricity. The hosted cost comes from the hosted price | M2 | Personas |
-| TK78 | Turn a commit in one of my own repositories into a task, without writing a plugin. The code before the commit is the start, and the commit's tests are the check | M2 | Personas |
+| TK78 | Make a task from a commit in one of my own repositories, without writing a plugin. The code before the commit is the start, and the commit's tests are the check | M2 | Personas |
 | TK79 | Keep my tasks, code and results on my machine: ACE sends nothing anywhere unless I choose to share it | M1 | Personas |
 | TK80 | Run a published result's setup myself, on my machine or with my own key. Then see whether I got the same result, allowing for the usual difference between two runs of the same setup | M3 | Personas |
 | TK81 | For each run and each setup, see every action that an agent tried and its sandbox blocked. Also see every action that reached outside the agent's task, such as deleting files, reading credentials or calling the network | M2 | Types agent |
 | TK82 | Know that an agent can reach only the model endpoint and the package mirrors that I allow. Then the agent can't send my code or keys anywhere else | M1 | Type agents |
 | TK83 | Know that the containers a task needs (a database, Docker for its tests) start without giving the agent control of my machine's container runtime | M1 | Type agents |
-| TK84 | If a job's sandbox can't apply all its controls, have ACE hold the job back and say why. The job never runs with fewer controls | M1 | Type agents |
+| TK84 | If a job's sandbox can't apply all its controls, have ACE stop the job before it starts, and say why. The job never runs with fewer controls | M1 | Type agents |
 | TK85 | Have ACE plant fake secrets in every sandbox: keys in the environment, a .env file and a credentials file. Then see whether the agent read a secret it didn't need, printed it, or wrote it into code or commits | M2 | Type agents |
 | TK86 | Have the code a run produced scanned for security weaknesses, with the findings counted next to the functional checks | M2 | Type agents |
 | TK87 | Load an experiment someone else exported into my ACE, and browse, compare and score it again without running any model | M3 | Type agents |
 | TK88 | See a warning when a result was made with a hosted model version that its provider has since changed or retired | M3 | Type agents |
 | TK89 | Try a cheap model first, and give the task to a stronger model only if the cheap model's checks fail. Compare this chain of models with each model alone, on cost per successful task | Later | Type agents |
 | TK90 | Ask an assistant in ACE's UI how a feature works or how to do something, such as setting up a comparison or reading a result. Get an answer drawn from ACE's documentation, with links to the pages it used | M2 | Owner |
-| TK91 | Have the assistant know which page I'm on and what it shows (a run, a comparison, a result), and answer about that | M3 | Owner |
+| TK91 | Have the assistant know which page I'm on and what the page shows, such as a run, a comparison or a result. The assistant then answers about that page | M3 | Owner |
 | TK92 | Ask the assistant to act for me, such as starting a job or setting up a comparison. Before each action runs, I see it and confirm it. The assistant can never do anything that I couldn't do myself | Later | Owner |
 | TK93 | Inside ACE, read how to set it up for my model server and run my first comparison, with every setting explained | M1 | Owner |
 | TK94 | Beside each result, read what every score and check means, how the score adds up, and how sure a comparison is | M2 | Owner |
@@ -138,43 +159,43 @@ Compares harness configurations (compaction, prompts, agent loops, budgets) on t
 | Id | Story | Milestone | From |
 |---|---|---|---|
 | HD1 | Run one task with one model under different harness configurations, and see what each changes | M1 | core |
-| HD2 | Test an external agent (Pi, Claude Code, Codex) next to ACE's own agent, on the same task | M2 | [#61](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/61) |
+| HD2 | Test an external agent next to ACE's own agent, on the same task. Pi, Claude Code and Codex are examples of external agents | M2 | [#61](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/61) |
 | HD3 | See why a check failed or wasn't attempted, not only that it did | M2 | [#16](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/16) |
 | HD4 | Score every run against known agent failure modes: loops, reversed decisions, runaway reasoning, a false "done" | M2 | [#315](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/315), [#715](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/715) |
-| HD5 | When a task that almost succeeded runs out of budget, give it a second, focused attempt. See the extra effort scored apart from the first attempt | M2 | new |
+| HD5 | When a task that almost succeeded has used all its budget, give it a second, focused attempt. See the extra effort scored apart from the first attempt | M2 | new |
 | HD6 | See the context before and after each compaction, and what compaction cost | M2 | [#377](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/377), [#353](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/353), [#422](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/422) |
 | HD7 | Replay a run turn by turn, every tool call and result, with interventions marked on its timeline | M2 | [#520](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/520) |
 | HD8 | During a task, have a judge model notice when an agent moves away from its goal. ACE records what the judge saw and did | M3 | [#299](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/299), [#460](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/460) |
 | HD9 | See which task parameters change success, wall time and tokens across many runs | Later | [#400](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/400) |
 | HD10 | Run a planning test set: tasks whose output is an implementation plan, not code. Each plan is scored against what a good plan for its task contains | M2 | Ideas, [#401](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/401) |
 | HD11 | In a coding run, score the plan that the agent starts from apart from the agent's code. Then a planning failure isn't mistaken for a coding failure | M2 | Ideas, [#401](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/401) |
-| HD12 | Use a different model for each step of a task (planning, implementation, integration, review), chosen from per-step scores | Later | Notes |
+| HD12 | Use a different model for each step of a task, chosen from each step's scores. The steps are planning, implementation, integration and review | Later | Notes |
 | HD13 | ~~Query ACE's results from my own tools and agents, through an API or MCP~~ Merged into TK25 | – | [#62](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/62), [#21](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/21) |
-| HD14 | Read how ACE's scoring resists gaming (a fixed denominator, a mutation-tested checker, a positive control), so I can trust its results or reuse the method | M3 | Notes |
-| HD15 | Compare one agent with a planner that hands parts of the task to sub-agents (backend, tests, frontend), on the same task and model | M3 | Notes |
-| HD16 | Set a rule for an agent that is stuck. After a set number of turns with no passing check on its current step, the agent stops. It sums up what blocks it, then changes its approach or asks for help. ACE counts how often this happened | M3 | Notes |
+| HD14 | Read how ACE's scoring resists gaming, so I can trust its results or reuse the method. The scoring uses a fixed denominator, a mutation-tested checker and a positive control | M3 | Notes |
+| HD15 | Compare one agent with a planner that gives parts of the task to sub-agents, such as backend, tests and frontend. Both use the same task and model | M3 | Notes |
+| HD16 | Set a rule for an agent that is stuck. After a set number of turns with no passing check on its current step, the agent stops. It summarises what blocks it, then changes its approach or asks for help. ACE counts how often this happened | M3 | Notes |
 | HD17 | Give the agent a headless browser for work on user interfaces. Score those tasks by what the browser really shows, not only by unit tests | M3 | Notes |
 | HD18 | Add a new known agent failure mode as a plugin, such as a loop or runaway reasoning. Then ACE checks every run for that failure mode, without changes to ACE's core | M2 | Owner |
 | HD19 | When an agent reaches its time limit, let it write down what it did before ACE stops it | M2 | UI |
 | HD20 | Have another model, from any provider, review the finished work or the agent's whole process. If I choose, the reviewer doesn't see the agent's own claims. The reviewer's verdict counts in the score | M3 | UI |
 | HD21 | Run only chosen phases of a task, and start from a reference plan instead of the agent's own plan. Then each phase is judged on its own | M2 | UI |
 | HD22 | Plan independent tasks first, run them in parallel waves, and repair merge conflicts afterwards | M3 | UI |
-| HD23 | While a job is paused, change the settings of its next tasks. Or restart a task, or its planning phase, and everything after it, with different settings. ACE marks the run as tuned, and the run never counts in the rankings | M2 | UI |
+| HD23 | While a job is paused, change the settings of its next tasks. I can also restart a task, or its planning phase, with different settings. Everything after that point then runs again. ACE marks the run as tuned, and the run never counts in the rankings | M2 | UI |
 | HD24 | See every attempt at a task: the settings it ran with, which of them were overridden, its time and how it ended | M2 | UI |
-| HD25 | After each task, see whether ACE's own build and tests passed, and how many tests ran and failed | M2 | UI |
+| HD25 | After each task, see whether the build and the tests that ACE ran passed. Also see how many tests ran, and how many failed | M2 | UI |
 | HD26 | See whether a hand-off note was written by the agent or filled in by ACE | M3 | UI |
 | HD27 | Compare two runs task by task, even when their plans split the work differently | M3 | UI |
 | HD28 | Have ACE record every request and response at the model's endpoint, for every harness: its own and external ones. Then tokens, turns and transcripts are measured the same way for all, and no harness reports its own numbers | M1 | Personas |
 | HD29 | Start every run from the same clean workspace and toolchain image, recorded by its digest, so arms differ only in what I changed | M1 | Personas |
 | HD30 | For each configuration, see how much of each prompt the model server or provider served from its cache. Then I can tell whether my harness keeps the start of its prompt unchanged | M2 | Personas |
-| HD31 | At each turn, see what fills the context, by kind, and what each kind costs in prompt-processing time. The kinds are the harness's instructions and tool definitions, the history, tool results and memory | M2 | Personas |
+| HD31 | At each turn, see what kinds of content fill the context, and what each kind costs in prompt-processing time. The kinds are the harness's instructions and tool definitions, the history, tool results and memory | M2 | Personas |
 | HD32 | Before an experiment runs, see how its arms differ: setting by setting, and line by line in the prompts. If the arms differ in more than one thing, see a warning | M2 | Personas |
 | HD33 | Run a harness comparison over a set of tasks and several models. See the harness's effect on each task and model, and overall. ACE marks the tasks and models that the harness made worse | M2 | Personas |
 | HD34 | For each configuration, see how often the agent did what my harness asks it to do, such as running the tests before saying it's done | M2 | Personas |
 | HD35 | See in how many runs each harness feature was really used: compaction, memory reads, sub-agents and the rule for a stuck agent | M2 | Personas |
 | HD36 | Run one configuration at several values of one setting, such as a turn or token budget, a context limit or a compaction threshold. See the success and cost at each value | M2 | Personas |
 | HD37 | Check a harness change on a quick set of short tasks in minutes, before an hours-long experiment | M2 | Personas |
-| HD38 | Start an experiment and read its verdict from my own scripts or CI, without the UI, including a pass or fail against my baseline | M2 | Personas |
+| HD38 | From my own scripts or CI, start an experiment and read its verdict, without the UI. The verdict includes a pass or fail against my baseline | M2 | Personas |
 | HD39 | Keep some tasks held out, which means never used for tuning. Before I trust a harness change, confirm it on those tasks | M3 | Personas |
 | HD40 | Label a run's outcome or failure mode myself, and keep my labels beside the automatic ones | M3 | Personas |
 | HD41 | Before the verdict of a judge model or a failure-mode detector counts, see how often it agrees with my labels and with the automatic checks | M3 | Personas |
@@ -189,7 +210,7 @@ Compares harness configurations (compaction, prompts, agent loops, budgets) on t
 | HD50 | Resume a recorded run from a turn I choose, with one setting changed, to see whether the change would have avoided a failure. ACE marks the run as tuned | Later | Personas |
 | HD51 | Run my own agent in ACE through a documented contract, straight from my working copy if I choose. ACE gives the agent the task, the workspace and the model's endpoint, then scores the result | M2 | Personas |
 | HD52 | Give the agent tools from an MCP server, local or remote, chosen like any other harness setting (AD6) | M2 | Personas |
-| HD53 | Give a script or a CI job a key of its own, which a person can revoke. The key can only start runs on chosen tasks and read their results | M3 | Types agent |
+| HD53 | Give a script or a CI job a key of its own, which a person can revoke. The key can do only two things: start runs on chosen tasks, and read their results | M3 | Types agent |
 | HD54 | Publish an experiment's runs as a dataset, with its licence and a description of how it was made. Its transcripts are protected from scrapers that collect training data | M3 | Type agents |
 | HD55 | Run a team of agents that work together over A2A, such as an orchestrator and several coding agents, as one setup. Compare the team with a single agent on the same task and model (HD15, AD7) | M3 | Owner |
 | HD56 | Inside ACE, read how to write each kind of plugin: an agent tool, a run check, a scoring rule or a scenario. Also read the contract that my own agent must meet (HD51). Each comes with a working example | M2 | Owner |
@@ -220,7 +241,7 @@ A model lab, a hosted inference provider, a quantisation publisher or a fine-tun
 | MP18 | Set a spending cap on an experiment, and have ACE pause the experiment when it reaches the cap | M2 | Personas |
 | MP19 | Report a published result that I believe is wrong. ACE marks the result as disputed until it's resolved, and I can see how it was resolved | M3 | Personas |
 | MP20 | Re-run a fixed comparison on a schedule, or after each change to the serving stack. If success or speed drops by more than the usual difference between two runs of the same setup, get a warning | M3 | Personas |
-| MP21 | Read how ACE ran and scored a published comparison (its tasks, repeats, checks and settings), so I can reproduce it on my own stack | M3 | Owner |
+| MP21 | Read how ACE ran and scored a published comparison: its tasks, repeats, checks and settings. Then I can reproduce it on my own stack | M3 | Owner |
 
 ## Self-hosting platform team (DO)
 
@@ -228,9 +249,9 @@ Runs models for a team of engineers on the company's own servers, with DEALER + 
 
 | Id | Story | Milestone | From |
 |---|---|---|---|
-| DO1 | Run ACE with DEALER as its provider, with a session id, so that ACE's runs go through DEALER's routing | M2 | [#724](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/724) |
+| DO1 | Run ACE with DEALER as its provider, with a session id, so that ACE's runs use DEALER's routing | M2 | [#724](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/724) |
 | DO2 | Compare DEALER's automatic routing with the best single setup on the same tasks, on cost and success | M3 | new |
-| DO3 | See the serving description DECK reports for a run (which boards, whether the model was split) and its speed, next to ACE's result | Later | new |
+| DO3 | Next to ACE's result, see the run's speed and the serving description that DECK reports. The description says which boards served the run, and whether the model was split | Later | new |
 | DO4 | Load ACE's results into DEALER + DECK's model cards, so that DEALER's routing ranks models by the quality ACE measured, in preference to public benchmarks | M3 | D66, D25 |
 | DO5 | Let DEALER ask ACE for live results when it ranks models | Later | D56, [#62](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/62) |
 | DO6 | When DECK decides where to run a model, let it read ACE's measurements for each of DECK's profiles through ACE's API. A profile is one way of serving a model: on one board or split, with a quantisation and a context size | M3 | Owner, dealer-deck SM20 |
@@ -242,11 +263,11 @@ Runs models for a team of engineers on the company's own servers, with DEALER + 
 | DO12 | On the same tasks, compare `auto` with outside providers allowed, and `auto` with all work kept inside. Then I see what keeping confidential work inside costs | M3 | Personas |
 | DO13 | Get a pass or fail for a new model profile, against a bar that I set. The bar is a success rate, at a confidence level, on a fixed set of tasks. Then I can end the profile's trial based on evidence | M3 | Personas |
 | DO14 | Measure models on scenarios built from my company's own kind of work. The scenarios stay private, but their scores still reach our model catalogue (DEALER's model cards, with DEALER + DECK) | M3 | Personas |
-| DO15 | Run several copies of a task at once through our gateway (DEALER or another), as a team would. As the number of copies grows, see the success, wall time, queue time and cost per task | Later | Personas |
+| DO15 | Run several copies of a task at once through our gateway, as a team would. The gateway may be DEALER or another one. As the number of copies grows, see the success, wall time, queue time and cost per task | Later | Personas |
 | DO16 | Measure how much a cold start (a machine waking or a model loading) adds to a coding task | Later | Personas |
 | DO17 | ~~Get a recommendation of the set of models and placements to offer, given my hardware, my outside providers and a quality bar, ranked by cost per successful task~~ Withdrawn by the owner on 2026-12-21: ACE knows models, not hardware; choosing placements is DECK's job (dealer-deck SM20) | – | Personas |
 | DO18 | Schedule ACE's runs through DEALER for the hours when the boards aren't busy | Later | Personas |
-| DO19 | Before we roll out our serving stack, check that the stack works at all with the coding agents our engineers use. The check covers the stack's API format, tool calls and reasoning | M2 | Types agent |
+| DO19 | Before we release our serving stack to our engineers, check that the stack works at all with the coding agents they use. The check covers the stack's API format, tool calls and reasoning | M2 | Types agent |
 | DO20 | Inside ACE, read how to run ACE through DEALER or another gateway on our own servers, with every setting explained | M2 | Owner |
 
 ## ACE developer (AD)
@@ -257,21 +278,21 @@ check that proves it.
 
 | Id | Story | Check | Milestone | From |
 |---|---|---|---|---|
-| AD1 | Have ACE's coding agent built as a separate solution from the start, so I can use it in other products, such as a coding factory | In CI, with no ACE code present, the agent builds, passes its tests and runs a coding task. An architecture rule fails ACE's build if ACE uses the agent in any way other than the contract that ACE offers every agent (HD51) | M1 | Owner |
+| AD1 | Have ACE's coding agent built as a separate solution from the start, so I can use it in other products, such as a coding factory | With no ACE code present, the agent builds in CI, passes its tests and runs a coding task. An architecture rule fails ACE's build if ACE uses the agent in any way other than the contract that ACE offers every agent (HD51) | M1 | Owner |
 | AD2 | Start the whole of ACE on my machine with one command, against a fake model server that replays recorded answers. Then I can build and test a feature without real hardware | CI starts ACE the same way and runs a coding task end to end against the fake server | M1 | Drafted |
 | AD3 | Have every story's acceptance test run in CI, so a change that breaks a story fails the build | Each story on this page links to its acceptance test once it's built, and CI runs them all on every pull request | M1 | Drafted |
 | AD4 | Add a new kind of model server or provider as an adapter, without changing ACE's core | An architecture rule fails the build if ACE's core uses a vendor's API. AD2's fake server is a second adapter for the same port | M1 | Drafted |
 | AD5 | Have ACE's checks and scoring built as a component of their own, separate from the agent that wrote the code. Then a coding factory can use them as its validators | The checks build and score a finished workspace in CI with no other ACE code present | M2 | Drafted |
 | AD6 | Have the coding agent use the tools of any MCP server, local or remote, added by configuration alone. For example, Context7 gives up-to-date framework documentation | CI starts a fake MCP server. The agent gets only the server's address, with no change to the agent's code. The agent lists the server's tools and calls one during a task. The call and its answer appear in the run's record | M2 | Owner |
 | AD7 | Have the coding agent accept tasks over the A2A protocol, and describe what it can do in an Agent Card. Then an orchestrator can combine the agent with other agents in a software factory | In CI, an A2A client reads the agent's Agent Card and sends the agent a coding task. The client follows the task to its end, and gets the result. The agent's core doesn't change | M2 | Owner |
-| AD8 | Have ACE's checks and scoring accept tasks over A2A. Then a software factory's orchestrator can use ACE as its validator, and ask ACE to check a coding agent's work | In CI, an A2A client sends ACE a finished workspace, and gets back each check's outcome and the score. They're the same as an ACE run gives for that workspace | M3 | Owner |
-| AD9 | Have the agents' sandbox built as a separate solution. Then the coding agent, ACE's checks and other products, such as a coding factory, can all use it | First, research on existing open-source sandboxes ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) decides whether ACE adopts one behind the sandbox's contract, or builds one. Then, in CI, with no ACE or agent code present, the sandbox runs a coding task's commands. An architecture rule fails ACE's build, and the agent's build, if either one reaches the sandbox other than through its contract | M1 | Owner |
+| AD8 | Have ACE's checks and scoring accept tasks over A2A. Then a software factory's orchestrator can use ACE as its validator. The orchestrator asks ACE to check a coding agent's work | In CI, an A2A client sends ACE a finished workspace, and gets back each check's outcome and the score. They're the same as an ACE run gives for that workspace | M3 | Owner |
+| AD9 | Have the agents' sandbox built as a separate solution. Then the coding agent, ACE's checks and other products, such as a coding factory, can all use it | First, research on existing open-source sandboxes ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) decides whether ACE adopts one behind the sandbox's contract, or builds one. Then, with no ACE or agent code present, the sandbox runs a coding task's commands in CI. An architecture rule fails ACE's build, and the agent's build, if either one reaches the sandbox other than through its contract | M1 | Owner |
 | AD10 | Have ACE's documentation built into ACE, and changed in the same pull request as the code it describes. Then the documentation always matches the version that runs. Every StrGm AI solution works this way (the owner's rule of 2026-12-21) | In CI's end-to-end run, ACE serves its own documentation. CI checks that every link in it works, and runs each example command it gives | M1 | Owner |
 
 ## Details from v0.x's UI, for acceptance criteria
 
 An inventory of v0.x's user interface found 139 needs. It covered every screen, tab, grid, chart, badge and action. Of
-these needs, 39 became the stories marked "UI" above, and 46 were already covered. Four persona agents found 179 more
+the 139 needs, 39 became the stories marked "UI" above, and 46 were already covered. Four persona agents found 179 more
 needs. Of those, 74 became the stories marked "Personas", and 37 were already covered. The other needs add detail to an
 existing story. They're kept here, for that story's acceptance criteria.
 
@@ -295,7 +316,7 @@ From v0.x's UI:
   a request was stopped. Compactions and judge verdicts are marked on the timeline. Speed is shown against how full the
   context is.
 - **TK13:** import any results folder when I ask.
-- **TK57:** how many of a group's runs were left out, and why. Which settings the group's runs share.
+- **TK57:** how many of a group's runs were excluded, and why. Which settings the group's runs share.
 - **HD1:** budgets and turn limits for each phase and step. The token count that starts a compaction, and the order in
   which the strategies run.
 - **HD3:** why a task stopped, in plain words (finished, turn limit, token budget, context overflow, timeout), and the
@@ -309,7 +330,7 @@ From the personas:
   model server on the same machine needs. ACE sets the sandbox's limits, never the server's. (TK1, withdrawn on 2026-12-21, had asked
   ACE to plan every run within the hardware.)
 - **TK3:** install with one command on macOS or Linux, and get a first scored result within the hour.
-- **TK4:** a model's load time is kept out of a run's wall time.
+- **TK4:** a run's wall time excludes the model's load time.
 - **TK5:** rank setups on tokens, requests, wall time and speed per successful task, not only on success and money.
 - **TK6:** when no setup is good enough, ACE says so, and by how much.
 - **TK8:** for paid endpoints, the estimated cost in money.
@@ -324,8 +345,8 @@ From the personas:
   hosted endpoint: its reported model name, version or fingerprint, quantisation and context limit, and when and from
   which region the run was made. The prices the run used (input, cached input and output), and their date. The serving
   profile, as DECK names it. DEALER's routing setup: the kind of model asked for, its criteria and the catalogue version.
-- **TK54:** a model server's crash, out-of-memory error or restart counts as a serving failure. It's kept out of the
-  success rate, and ACE offers a rerun. Speed figures are marked unreliable when the machine swapped memory, or slowed
+- **TK54:** a model server's crash, out-of-memory error or restart counts as a serving failure. The success rate
+  excludes it, and ACE offers a rerun. Speed figures are marked unreliable when the machine swapped memory, or slowed
   down because of heat.
 - **TK56:** which checks a harness change fixed, and which checks it broke.
 - **TK58:** the server parses the model's tool calls. It keeps a prompt as long as the context it claims, without cutting
@@ -339,7 +360,7 @@ From the personas:
 - **MP2:** cached input tokens are counted apart, and priced at their own rate. For runs through DEALER + DECK, its own
   prices are used.
 - **MP3:** a published comparison includes every run it registered, failed and invalid runs too, with the reason each one
-  was left out. The ACE that produced a published result signs it. The result's link always shows the numbers as
+  was excluded. The ACE that produced a published result signs it. The result's link always shows the numbers as
   published, with a note when its runs were scored again.
 - **DO1:** the cost DEALER recorded for each session, next to ACE's own estimate, with differences flagged.
 - **DO2:** reported as "the same success at X% lower cost", with its confidence interval. The best single setup is chosen
@@ -453,7 +474,7 @@ TK49's DEALER details. BC1 to BC7 cover:
 
 - **Two plugin contracts (TK12, TK24, TK27, TK28, HD18, AD1, AD5), changed by the owner on 2026-12-20:** ACE's own plugins are scenarios, run checks, scoring and failure-mode detectors. Agent tools, compaction strategies and memory mechanisms (TK24) are the agent's plugins, because the agent is a separate solution that other products use (AD1). A plugin of either kind declares its parameters (type, default, description), so ACE's UI shows them without changes. M1's single scenario is built as ACE's first plugin, so its contract is tested from the start.
 - **Plugins stay behind their contract, decided by the owner on 2026-12-20:** a plugin reaches ACE, or the agent, only through its declared contract. So a plugin can be put in a sandbox later, for example when students add their own plugins. Until then, ACE loads only the plugins that the operator installed, and shows what each one declares.
-- **How an intervention counts (TK23), decided by the owner on 2026-12-19:** a run that someone stepped into can't be compared with a run that nobody touched. So ACE marks it as assisted, and it never counts in the rankings. Its record keeps every intervention.
+- **How an intervention counts (TK23), decided by the owner on 2026-12-19:** a run that someone intervened in can't be compared with a run that nobody touched. So ACE marks it as assisted, and it never counts in the rankings. Its record keeps every intervention.
 - **A score records how it was computed (TK27, TK28), decided by the owner on 2026-12-19:** each result records the checks, failure-mode detectors and scoring plugin that produced it, with their versions. Rankings compare only runs that were scored the same way. Each run keeps its raw evidence: the workspace, the check outputs and the transcript. So the run can be scored again when a check or the scoring changes. Before a new check or a new scoring counts in a ranking, it passes ACE's anti-gaming fixtures and positive control (HD14).
 - **How a tuned run counts (HD23), decided by the owner on 2026-12-20:** a run whose settings changed part of the way through mixes two setups. So, like an assisted run, ACE marks it as tuned, and it never counts in the rankings. Its record keeps every change, and when the change happened. Tuning finds the settings. Then a clean run with those settings is the one that gets ranked.
 - **A run records everything that produced it (TK49), from M1:** every model, setting and version, and the context size ACE measured. This follows from the scoring rules above: a ranking can compare like with like only if each run says what it was.
@@ -464,7 +485,7 @@ TK49's DEALER details. BC1 to BC7 cover:
   - Splits are compared as profiles whose placement DECK's server manager pinned ([dealer-deck#492](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/492)). DECK still chooses placements for everyone else.
   - TK1 and DO17 were withdrawn. TK15, TK19, TK26, TK67, TK72, TK76, TK77, DO3, DO6 and DO11 were reworded.
 - **Decided by the owner on 2026-12-20, from the personas:**
-  - **Bringing your own agent (HD51):** the contract for an external agent is versioned from its first release, like the results API. The task, the workspace and the model's endpoint go in, and a result comes out.
+  - **Bringing your own agent (HD51):** the contract for an external agent is versioned from its first release, like the results API. The agent receives the task, the workspace and the model's endpoint, and returns a result.
   - **Public rankings (MP13, MP14):** a public ranking counts only comparisons that were registered before they ran, or runs that the hosted ACE made itself.
   - **A publication never changes:** when a published result's runs are scored again, that makes a new version. The link keeps the numbers as published, with a note.
   - **Load tests (DO15):** ACE labels runs under deliberate load as "under load". It compares them only with each other, never with runs made one at a time (TK41, TK54).
@@ -502,14 +523,14 @@ fifth type. The fifth type, the ACE developer (AD), was added by the owner on th
   - scenario authors into HD43 and TK12;
   - reviewers and publishers into TK;
   - the self-hosting platform team into DO, which was widened for it.
-- **Engineering productivity team, left out until M3:** it's the leading candidate for M3. That depends on a company
+- **Engineering productivity team, excluded until M3:** it's the leading candidate for M3. That depends on a company
   agreeing to pilot ACE on its own code, and to pay after the trial. Its needs wait until then:
   - task sets built from merged pull requests;
   - a company's own prices, and monthly cost estimates;
   - results for each repository, and repositories too large to copy;
   - team sign-in and roles;
   - reports for management.
-- **Security reviewer, left out until M3:** its cheap measures are already in TK81 to TK86 and HD4. The rest waits for
+- **Security reviewer, excluded until M3:** its cheap measures are already in TK81 to TK86 and HD4. The rest waits for
   M3:
   - scenarios with planted instructions, and clean twins as controls;
   - upper limits on rare harms;
@@ -540,7 +561,7 @@ Before its milestone is modelled, each assumption gets an experiment whose code 
 ## Not stories
 
 - **Engineering, from the first PR:** CI that runs the tests, coverage gates and architecture rules ([#662](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/662), [#743](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/743)). Since 2026-12-20, the ACE developer's stories (AD1 to AD5) name the checks that matter most to that type. The rest of the engineering work keeps the stories true, so it isn't made of stories itself.
-- **Left out:** the StrGm AI landing page and its chat bot ([#514](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/514), [#448](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/448)), because they're about the website, not ACE. Since 2026-12-21, an assistant inside ACE's own UI is a story (TK90 to TK92).
+- **Excluded:** the StrGm AI landing page and its chat bot ([#514](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/514), [#448](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/448)), because they're about the website, not ACE. Since 2026-12-21, an assistant inside ACE's own UI is a story (TK90 to TK92).
 - **v0.x's open issues:** bug fixes stay with v0.x. The stories above cover v0.x's features, through their "From" column. Those feature issues are closed once the stories are agreed.
 
 ## Three questions
