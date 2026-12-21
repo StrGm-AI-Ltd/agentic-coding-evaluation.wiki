@@ -240,6 +240,7 @@ proves it.
 | AD6 | Have the coding agent use the tools of any MCP server, local or remote (Context7 for up-to-date framework documentation, for example), added by configuration alone | CI starts a fake MCP server; the agent, given only its address, with no change to its code, lists its tools, calls one during a task, and the call and its answer appear in the run's record | M2 | Owner |
 | AD7 | Have the coding agent accept tasks over the A2A protocol, describing what it can do in an Agent Card, so an orchestrator can combine it with other agents in a software factory | CI runs an A2A client that reads the agent's Agent Card, sends it a coding task, follows the task to its end and gets its result, with no change to the agent's core | M2 | Owner |
 | AD8 | Have ACE's checks and scoring accept tasks over A2A, so a software factory's orchestrator can ask ACE to check a coding agent's work, as its validator | CI runs an A2A client that sends ACE a finished workspace and gets back each check's outcome and the score, the same as an ACE run gives for that workspace | M3 | Owner |
+| AD9 | Have the sandbox the agents work in built as a separate solution, so the coding agent, ACE's checks and other products, such as a coding factory, can use it | Research on existing open-source sandboxes ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) comes first, and decides whether one is adopted behind the sandbox's contract or built. Then the sandbox runs a coding task's commands in CI with no ACE or agent code present, and an architecture rule fails ACE's build, and the agent's, if either reaches it other than through that contract | M1 | Owner |
 
 ## Details from v0.x's UI, for acceptance criteria
 
@@ -368,6 +369,9 @@ From the owner's A2A story (2026-12-20):
   answers, the run counts as assisted.
 - **AD8, TK27, TK28:** a check requested over A2A records the checks and scoring that produced it, with their versions. The
   workspace was produced outside ACE, so its score never counts in a ranking.
+From the owner's sandbox story (2026-12-21):
+- **AD9, TK7, TK81, TK84:** the sandbox applies its controls (the workspace's boundary, the network allowlist, the limits) and records every attempt itself, so whoever uses it, ACE or a coding factory, gets the same guarantees. A control it can't apply stops it from starting.
+- **AD9, AD5:** ACE's checks run the finished workspace in a sandbox too, since its code was written by a model.
 - **Needs from DEALER + DECK:** its benchmarking client stories BC1 to BC7 in [dealer-deck#151](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/151) (the profile and
   server that answered each request, its boards and split, its queue and loading time, the cost DEALER recorded, each
   profile's engine version and model checksum, every benchmark request labelled, the kind of model's definition), for
@@ -407,6 +411,10 @@ From the owner's A2A story (2026-12-20):
     an adapter at the edge of each: AD1's own contract is designed in M1 so A2A's task lifecycle (submitted, working,
     completed, failed, canceled, input-required) maps onto it, and ACE's A2A interface is versioned from its first
     release, like the results API.
+  - **The sandbox is a separate solution too, from the owner's story of 2026-12-21 (AD9, TK7):** the agent (AD1) and
+    ACE's checks (AD5) both reach it through its own contract, so neither keeps a copy of it. Research on existing
+    open-source sandboxes ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) comes before any sandbox code, and decides whether ACE adopts one behind that
+    contract, combines several, or builds its own. Where it lives is open, like the agent's, for M1's model.
 - **The results API (TK25)** becomes a public contract once outside systems depend on it, so it's versioned from its first release. DECK is one of those systems (DO6, dealer-deck SM20).
 - **Choosing a placement to compare (TK26), decided by the owner on 2026-12-19:** DECK decides placement itself (DEALER + DECK D270, dealer-deck SM10), so DEALER + DECK gets a story for it: dealer-deck SM21 lets a benchmarking client such as ACE ask DECK for a given placement, only with the server manager's permission, and its runs are labelled as benchmarks. DECK keeps choosing for everyone else.
 
@@ -434,7 +442,7 @@ Ten candidate types were assessed on 2026-12-20, five of them by persona agents 
 Each gets a throwaway experiment before its milestone is modelled:
 - **M1's scenario spreads mid-size local models out:** if it's too hard, every setup scores zero and the comparison says nothing; a ladder of levels (TK74) is the remedy.
 - **Model servers report what they did:** the sampling values they applied, and how much of each prompt came from their cache (TK49, HD30), for llama.cpp, MLX-based servers and hosted endpoints.
-- **A sandbox that works on macOS and Linux** keeps an agent inside it without breaking the tools a coding task needs: Docker, Gradle, a database (TK3, TK7).
+- **A sandbox that works on macOS and Linux** keeps an agent inside it without breaking the tools a coding task needs: Docker, Gradle, a database (TK3, TK7). The research on existing sandboxes (AD9, [#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) picks what this experiment tries.
 - **A handful of repeated runs is enough** for a recommendation to be trusted (TK5, TK6).
 - **A plan can be scored reliably,** by checks against what a good plan contains, by a judge model, or by how well one fixed implementer does with it (HD10, HD11, TK16).
 
