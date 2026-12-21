@@ -108,6 +108,9 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK87 | Load an experiment someone else exported into my ACE, and browse, compare and score it again without running any model | M3 | Type agents |
 | TK88 | Be told when a result was made with a hosted model version its provider has since changed or retired | M3 | Type agents |
 | TK89 | Try a cheap model first and hand the task to a stronger one only when its checks fail, and compare that cascade with each model alone on cost per successful task | Later | Type agents |
+| TK90 | Ask an assistant built into ACE's UI how a feature works or how to do something (set up a comparison, read a result), and get an answer drawn from ACE's documentation, with links to it | M2 | Owner |
+| TK91 | Have the assistant know which page I'm on and what it shows (a run, a comparison, a result), and answer about that | M3 | Owner |
+| TK92 | Ask the assistant to act for me (start a job, set up a comparison), seeing and confirming each action before it runs, and never able to do anything I couldn't | Later | Owner |
 
 ## Harness or agent developer (HD)
 
@@ -373,6 +376,13 @@ From the owner's A2A story (2026-12-20):
 From the owner's sandbox story (2026-12-21):
 - **AD9, TK7, TK81, TK84:** the sandbox applies its controls (the workspace's boundary, the network allowlist, the limits) and records every attempt itself, so whoever uses it, ACE or a coding factory, gets the same guarantees. A control it can't apply stops it from starting.
 - **AD9, AD5:** ACE's checks run the finished workspace in a sandbox too, since its code was written by a model.
+From the owner's assistant stories (2026-12-21):
+- **TK90, TK79:** the assistant uses a model the user picks, such as their own model server. With a hosted model, ACE shows what it would send before it sends anything.
+- **TK90, TK41, TK54:** while a run is measuring a model server, the assistant doesn't use that server, because its requests would skew the run's timings. It uses another model the user picked, or waits. If the user sends it there anyway, the run is marked as disturbed, as TK54 does when anything else used the machine.
+- **TK90:** answers come from the documentation of the ACE version that's running, and link to the pages they used. When the documentation doesn't cover a question, the assistant says so instead of guessing. The website's chat bot ([#448](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/448)) could answer from the same documentation.
+- **TK91:** the assistant reads only what the page shows the user. Transcripts, a task's code and MCP servers' answers were written by a model or by someone else, so it treats them as data, never as instructions.
+- **TK92, HD38, HD53, HD28:** the assistant acts only through the API that scripts and CI use (HD38), with the user's own rights, so it has no way in that other clients lack. Each action is shown and confirmed before it runs, and recorded as the user's, marked as done through the assistant. Nothing it does sends data off the machine unless the user chose that (TK79).
+- **TK92, TK91:** an assistant that reads text written by others and can act could be steered by instructions hidden in that text. Confirming every action, and giving the assistant no way of its own to send data out, stop such text from acting through it.
 - **Needs from DEALER + DECK:** its benchmarking client stories BC1 to BC7 in [dealer-deck#151](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/151) (the profile and
   server that answered each request, its boards and split, its queue and loading time, the cost DEALER recorded, each
   profile's engine version and model checksum, every benchmark request labelled, the kind of model's definition), for
@@ -451,7 +461,7 @@ Each gets a throwaway experiment before its milestone is modelled:
 ## Not stories
 
 - **Engineering, from the first PR:** CI that runs the tests, coverage gates and architecture rules ([#662](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/662), [#743](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/743)). Since 2026-12-20, the ACE developer's stories (AD1 to AD5) name the checks that matter most to them. The rest keep the stories true, so they aren't stories themselves.
-- **Left out:** the StrGm AI landing page and its chat bot ([#514](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/514), [#448](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/448)), which are about the website rather than ACE.
+- **Left out:** the StrGm AI landing page and its chat bot ([#514](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/514), [#448](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/448)), which are about the website rather than ACE. An assistant inside ACE's own UI is a story since 2026-12-21 (TK90 to TK92).
 - **v0.x's open issues:** bug fixes stay with v0.x. Features are covered by the stories above, through their "From" column, and get closed once the stories are agreed.
 
 ## Three questions
