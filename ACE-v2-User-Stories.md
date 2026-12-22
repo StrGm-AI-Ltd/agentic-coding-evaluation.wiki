@@ -606,7 +606,7 @@ fifth type. The fifth type, the ACE developer (AD), was added by the owner on th
 
 ## Riskiest assumptions, to test first
 
-Before its milestone is modelled, each assumption gets an experiment whose code is thrown away afterwards:
+Before its milestone is modelled, each assumption gets an experiment whose code is thrown away afterwards. The results are on [ACE v2 Experiments](ACE-v2-Experiments):
 - **The first scenario separates mid-size local models:** if the scenario is too hard, every setup scores zero, and the comparison says nothing. A series of levels (TK74) solves this.
 - **Model servers report what they did:** the sampling values they applied, and how much of each prompt came from their cache (TK49, HD30). This assumption is about llama.cpp, MLX-based servers and hosted endpoints.
 - **A sandbox that works on macOS and Linux** keeps an agent inside it. It doesn't break the tools a coding task needs, such as Docker, Gradle and a database (TK3, TK7). The research on existing sandboxes (AD9, [#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)) chooses what this experiment tries.
