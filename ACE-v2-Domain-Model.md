@@ -1,10 +1,9 @@
 # ACE v2 Domain Model
 
-> **Status: a draft, written on 2026-12-22.** The owner answered its four questions the same day, and
-> the question of where the agent runs. One question is still open, at the end of the page. It models M1, the walking skeleton, in detail, and
-> sketches M2. It comes from the stories and decisions on [ACE v2 User Stories](ACE-v2-User-Stories), not from v0.x's
-> code. Once the owner has reviewed it, this page becomes the design document, and the API, the tables and the code
-> follow from it.
+> **Status: M1's design document, reviewed by the owner on 2026-12-22.** It models M1, the walking skeleton, in detail,
+> and sketches M2. It comes from the stories and decisions on [ACE v2 User Stories](ACE-v2-User-Stories), not from
+> v0.x's code. The API, the tables and the code follow from it. Two proposals still wait for the owner's word, marked
+> "Proposed" below.
 
 ## What M1 must cover
 
@@ -239,7 +238,7 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 
 ## Decided in the review (2026-12-22)
 
-The owner answered the draft's four questions, and then question 5, on where the agent runs.
+The owner answered the draft's four questions, and then two more: where the agent runs, and where the checks live.
 
 | Question | The owner's answer | What follows from it |
 |---|---|---|
@@ -248,6 +247,7 @@ The owner answered the draft's four questions, and then question 5, on where the
 | Which database does M1 use? | PostgreSQL | It fits the code conventions and the hosted ACE (M20). The cost falls on tinkerers, who must run a database. So the first release to tinkerers (M3) starts PostgreSQL with ACE in one command (AD2). Tests use Testcontainers |
 | Which language is the agent written in? | Java | ACE has one stack, under one set of code conventions. M2 needs MCP and A2A, and both have official Java SDKs: MCP's under MIT, A2A's under Apache-2.0. The agent contract stays free of any language, so harness developers can bring agents written in any language |
 | Where does the agent run? (question 5) | In a sandbox of its own | So ACE records every exchange, whoever wrote the agent (HD28). The agent's sandbox starts from the agent's own image, never the task's toolchain image, so the agent's Java never mixes with the task's tools. Each run then has two sandboxes. The macOS test measured about 160 MB for each idle sandbox, before the agent's Java virtual machine |
+| Does the checks component get its own repository too? (question 6) | Yes, from M1 | The checks component owns scoring from M1, so it moves out of ACE's repository only once. M1 then has four repositories: ACE, the agent, the sandbox and the checks. Each publishes its contract as a versioned artifact |
 
 **Proposed, to go with the plugin answer:** a run record also keeps a digest of each plugin's content, as it does for
 the toolchain image (HD29). A publisher can release the same version again with other content, and the digest shows
@@ -256,9 +256,3 @@ that.
 **Proposed, to go with the answer on where the agent runs:** the agent reaches the sandbox's API with a key that works
 only for its own run's task sandbox. With it, the agent runs commands and reads and writes files there. It can't start a
 sandbox, stop one or change a network policy. Without that limit, an agent could use the API to loosen its own sandbox.
-
-## Open questions
-
-6. **Does the checks component get its own repository too?** Recommended: yes, from M1, for the same reasons as the
-   agent and the sandbox. The checks component owns scoring from M1. Moving it out of ACE's repository in M2 would move
-   its code twice.
