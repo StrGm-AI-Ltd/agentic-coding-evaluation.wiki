@@ -170,6 +170,7 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 | image | ImageReference: the image's name pinned by its digest |
 | network policy | Closed by default, with an allowlist of hosts and ports. An agent sandbox allows only the recorded endpoint and the sandbox's own API. A task sandbox allows only the hosts that its task lists, such as a package repository |
 | limits | CPU, memory, disk, time and processes, each with a default from the service's configuration |
+| inbound port | One port inside the sandbox that only the host machine reaches, or none. An agent sandbox's A2A server listens on it, and TK95 uses it in M7 |
 | state | SandboxState, below |
 | stop reason | SandboxStopReason: CLIENT, TIME_LIMIT or LEASE_EXPIRED, set only when STOPPED |
 | failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
