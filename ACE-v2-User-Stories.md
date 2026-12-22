@@ -59,6 +59,8 @@
 **How the milestones follow the priorities:**
 - The milestones are built in order, from M1. All the milestones for one group come before those for the next
   group.
+- Each milestone is also a [GitHub milestone](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/milestones), named
+  like "v2 M1: Walking skeleton". A story's issues go into its milestone.
 - Each milestone has one outcome, for one group.
 - A story sometimes needs a story from a lower-priority group. That story then moves forward into the same
   milestone, so no milestone waits for a later one. The table lists these stories as prerequisites.
