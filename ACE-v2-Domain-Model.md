@@ -44,7 +44,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Golden result | What a correct solution produces, which checks compare against |
 | Harness | The agent's code around the model: its prompts, tools, loop and compaction |
 | Agent | The program that does a task, using a model through a harness. ACE's own agent is a separate solution |
-| Agent contract | How ACE gives an agent a task and gets its result. It's versioned |
+| Agent contract | How ACE gives an agent a task and gets its result: a task file in, and a result file out when the agent exits. It's versioned |
 | Model server | A program or a service that serves models through an API, such as llama.cpp, oMLX or a fake server |
 | Model | A model as one model server offers it, with its name and context limit |
 | Context limit | The largest prompt, in tokens, that a model accepts on its server |
@@ -53,11 +53,16 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Owner | The person a run belongs to. Until sign-in arrives (M20), it's the machine's one local user |
 | Recorded endpoint | ACE's proxy between the agent and the model server. It records every exchange |
 | Exchange | One request to a model and its response, with timings and token counts |
-| Sandbox | The isolated place where an agent's commands run. It's reached through the sandbox's contract |
-| Sandbox session | One sandbox, started for one run and removed after it. A run's result is opened later in a new session (TK95, M7) |
-| Toolchain image | The image a sandbox starts from, with the tools a task needs. It's recorded by its digest |
-| Workspace | The task's files inside a sandbox, where the agent works |
-| Final workspace | The workspace as it was when the agent finished, recorded by its digest. Checks score it, and TK95 opens it later |
+| Sandbox service | The separate solution that starts sandboxes and runs commands in them (AD9). Its clients reach it only through the sandbox's contract |
+| Sandbox client | A product that starts sandboxes with a service key of its own, such as ACE's core or the checks component. It sees only its own sandboxes |
+| Sandbox | One isolated place, started from an image with a network allowlist and limits. Commands run in it, on its workspace. It knows nothing of runs |
+| Task sandbox and agent sandbox | A run's two sandboxes. The agent's commands run in the task sandbox, and the agent itself runs in the agent sandbox. TK95 opens a run's result later in a new sandbox (M7) |
+| Toolchain image | The image that a task sandbox starts from, with the tools a task needs. It's recorded by its name and digest |
+| Agent image | The image that an agent sandbox starts from, with the agent in it. It's recorded by its name and digest |
+| Workspace | The files inside a sandbox that its commands work on. In a task sandbox, they're the task's files |
+| Command | One program with its arguments, run in a sandbox without a shell. It has a state, an exit code once it exits, and the end of its output |
+| Sandbox key | A key that works in one sandbox only, to run commands and to read and write files. It ends when it's revoked or expires, or when its sandbox stops |
+| Final workspace | The task sandbox's workspace once the agent has finished and every process in that sandbox has ended. ACE stores it as an archive, recorded by the archive's digest. Checks score that archive, and TK95 opens it |
 | Check outcome | One check's result for one run: passed, failed or not attempted, with its points and evidence |
 | Score | The total of a run's check outcomes, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
@@ -67,10 +72,10 @@ a real model server. It isn't released to users yet: it proves the architecture.
 
 | Part | Owns | Refers to |
 |---|---|---|
-| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records | Sandbox sessions and scores, by id |
+| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes and scores, by id |
 | The agent | Its own loop, tools and plugins (TK24, later) | The run, by an id it's given; it never reads ACE's data |
-| The sandbox | Sandbox sessions, their workspaces, network policies and limits | The toolchain image, by digest |
-| The checks component | Check outcomes, scores and scoring methods | The run and its workspace, by id |
+| The sandbox service | Sandboxes, with their workspaces, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
+| The checks component | Check outcomes, scores and scoring methods | The run, by id, and its final workspace, by digest |
 | The recorded endpoint | Exchanges, as it records them for a run | The run and the model server, by id |
 
 **Rules for every part:**
@@ -89,10 +94,12 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | owner | OwnerId, a UUID v7 |
 | task | TaskRef: the scenario plugin's name, version and content digest, and the task's id |
 | setup | Setup: a ModelRef, a HarnessConfig and its settings |
-| toolchain image | ImageDigest, such as `sha256:…` |
-| task sandbox | SandboxSessionId: the sandbox where the agent's commands run |
-| agent sandbox | SandboxSessionId: the sandbox where the agent itself runs |
-| final workspace | WorkspaceDigest, set when the agent finishes. It's the run's raw evidence: checks score it, and TK95 opens it |
+| toolchain image | ImageReference: the image's name pinned by its digest, such as `ghcr.io/strgm-ai/jdk21@sha256:…` |
+| agent image | ImageReference, the same way |
+| task sandbox | SandboxId: the sandbox where the agent's commands run |
+| agent sandbox | SandboxId: the sandbox where the agent itself runs |
+| sandbox settings | For each of its two sandboxes, the network policy and limits that the sandbox service applied, copied from its answer. The service keeps a removed sandbox's record only for a while |
+| final workspace | WorkspaceDigest: the SHA-256 digest of the archive that ACE stores, written `sha256:` and 64 hex digits. Over HTTP it travels as RFC 9530's Repr-Digest. It's the run's raw evidence: checks score that archive, and TK95 opens it |
 | record format version | A positive integer, set when the run is created |
 | state | RunState, below |
 | failure | FailureReason, set only when the state is FAILED |
@@ -105,7 +112,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 stateDiagram-v2
     [*] --> CREATED
     CREATED --> PREPARING: start
-    PREPARING --> RUNNING: sandbox ready, agent started
+    PREPARING --> RUNNING: sandboxes ready, agent's command started
     RUNNING --> SCORING: agent finished
     SCORING --> SCORED: score computed
     PREPARING --> FAILED
@@ -115,8 +122,15 @@ stateDiagram-v2
     FAILED --> [*]
 ```
 
+**Starting and ending the agent:** ACE starts the agent as a command in the agent sandbox. The agent has finished
+when that command ends. ACE then revokes the agent's sandbox key, and stops the task sandbox, which ends every process
+in it. It takes the final workspace from the stopped sandbox, stores the archive and records its digest. It removes both
+sandboxes by the time the run ends.
+
 **FailureReason** is one of SANDBOX_FAILURE, SERVING_FAILURE, AGENT_FAILURE, SCORING_FAILURE and TIME_LIMIT. A run
-stopped by a serving failure doesn't count in the success rate (TK54, later).
+stopped by a serving failure doesn't count in the success rate (TK54, later). A run whose sandbox ends FAILED fails with
+SANDBOX_FAILURE. A run whose sandbox reaches its own time limit fails with TIME_LIMIT. When the memory limit kills one of
+the agent's commands, the agent deals with it, and the run doesn't fail because of it.
 
 ### Exchange (part of a run, recorded by the recorded endpoint)
 
@@ -146,15 +160,68 @@ stopped by a serving failure doesn't count in the success rate (TK54, later).
 
 A model server isn't stored with a status. Whether it's reachable is worked out when it's needed (TK2).
 
-### Sandbox session (owned by the sandbox)
+### Sandbox (owned by the sandbox service)
 
 | Attribute | Type and bounds |
 |---|---|
-| id | SandboxSessionId, a UUID v7 |
-| image | ImageDigest |
-| network policy | Deny by default, with an allowlist for each session. An agent's sandbox allows only the recorded endpoint and the sandbox's own API. A task's sandbox allows only the hosts that its task lists, such as a package repository |
-| limits | CPU, memory and time, each with a default |
-| state | SandboxState: STARTING, READY, STOPPED or FAILED |
+| id | SandboxId, a UUID v7 |
+| client | The sandbox client that started it. Only that client sees it |
+| image | ImageReference: the image's name pinned by its digest |
+| network policy | Closed by default, with an allowlist of hosts and ports. An agent sandbox allows only the recorded endpoint and the sandbox's own API. A task sandbox allows only the hosts that its task lists, such as a package repository |
+| limits | CPU, memory, disk, time and processes, each with a default from the service's configuration |
+| state | SandboxState, below |
+| stop reason | SandboxStopReason: CLIENT, TIME_LIMIT or LEASE_EXPIRED, set only when STOPPED |
+| failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
+| alive until | An instant. The client renews it while it needs the sandbox, and the service stops a sandbox whose lease has lapsed |
+| created, ready, ended and removed | Instants, in UTC |
+
+**Its lifecycle:**
+
+```mermaid
+stateDiagram-v2
+    [*] --> STARTING
+    STARTING --> READY: can run commands
+    STARTING --> FAILED: couldn't start
+    STARTING --> STOPPED: stopped
+    READY --> STOPPED: stopped, time limit or lease lapsed
+    READY --> FAILED: a control was lost, or it ended for another reason
+    STOPPED --> [*]
+    FAILED --> [*]
+```
+
+- Stopping ends every process in the sandbox and revokes its keys. Its workspace stays readable until the client removes
+  the sandbox.
+- Removing deletes the workspace, and changes neither the state nor its reason.
+- A sandbox doesn't run its image's entry point, so no command's end ends it.
+- The memory and disk limits act on commands, not on the sandbox.
+- A sandbox that loses a control, such as its network's proxy, stops at once. The network closes rather than opens.
+
+### Command (owned by the sandbox service)
+
+| Attribute | Type and bounds |
+|---|---|
+| id | CommandId, a UUID v7 |
+| sandbox | SandboxId |
+| argv | The program and its arguments. No shell runs them, unless the program is a shell |
+| state | CommandState: RUNNING, then one of EXITED, TIME_LIMIT, MEMORY_LIMIT, KILLED, SANDBOX_STOPPED or LOST |
+| exit code | Set only when EXITED |
+| output | The last 1 MiB of each output stream, and whether it was cut |
+
+A command is a resource, because a build can run for minutes. A request held open until it ends breaks at any timeout
+between the client and the service. A command whose program or working directory doesn't exist is refused before it starts. LOST
+means that the service lost sight of the command and can't find its end.
+
+### Sandbox key (owned by the sandbox service)
+
+| Attribute | Type and bounds |
+|---|---|
+| id | SandboxKeyId, a UUID v7 |
+| sandbox | SandboxId |
+| expires | An instant no later than the sandbox's time limit, or none |
+
+A sandbox key runs, reads and stops commands, and reads and writes files, in its own sandbox only. It ends when it's
+revoked, when it expires, or when its sandbox stops. The service keeps only a hash of its secret, and shows the secret
+once.
 
 ### Score and check outcome (owned by the checks component)
 
@@ -176,8 +243,10 @@ classDiagram
     Run "1" --> "1" Setup
     Run "1" --> "1" TaskRef
     Run "1" *-- "0..*" Exchange
-    Run "1" ..> "0..1" SandboxSession : task sandbox, by id
-    Run "1" ..> "0..1" SandboxSession : agent sandbox, by id
+    Run "1" ..> "0..1" Sandbox : task sandbox, by id
+    Run "1" ..> "0..1" Sandbox : agent sandbox, by id
+    Sandbox "1" *-- "0..*" Command
+    Sandbox "1" *-- "0..*" SandboxKey
     Run "1" ..> "0..*" Score : by id
     Setup "1" --> "1" ModelRef
     Setup "1" --> "1" HarnessConfig
@@ -190,21 +259,25 @@ classDiagram
 ## The aggregates and their invariants
 
 1. **A run, with its exchanges.**
-   - A run's task, setup, image and record format never change after it's created. Its final workspace never changes
-     once it's recorded.
+   - A run's task, setup, images, sandbox settings and record format never change once they're recorded. Its final
+     workspace never changes once it's recorded.
+   - Its task sandbox and agent sandbox serve this run only. ACE removes both by the time the run ends, after storing
+     the final workspace.
    - Its state moves only along the lifecycle above.
    - Exchanges are added only while it's RUNNING, in sequence order, and never changed.
    - A SCORED run has at least one score.
 2. **A model server, with its models.** A model's context limit is the latest one found, with when it was found.
 3. **A score, with its check outcomes.** It never changes once it's computed.
-4. **A sandbox session.** It's used by one run only, and removed when the run ends.
+4. **A sandbox, with its commands and keys.** Its image, network policy and limits never change after it's created.
+   It never runs with fewer controls than requested: the service refuses to start it instead (TK84), and stops it if a
+   control is lost. A sandbox key works only in its own sandbox. A command never changes once it has ended.
 
 ## The contracts, version 1
 
 | Contract | Between | In | Out |
 |---|---|---|---|
-| Agent contract | ACE and any agent | The task's statement, the workspace in a sandbox session, the recorded endpoint's address, and limits on turns and time | DONE, GAVE_UP, LIMIT_REACHED or ERROR, and a summary |
-| Sandbox contract | ACE, the agent and the sandbox | An image, a network policy, limits, and the workspace's files | A session id. Then commands with their output and exit code, and files read and written. At the end, the whole workspace as one archive |
+| Agent contract | ACE and any agent | A task file. It holds the task's statement, the task sandbox's id with a sandbox key for it, the recorded endpoint's address, and limits on turns and time | A result file: DONE, GAVE_UP, LIMIT_REACHED or ERROR, with a summary. Then the agent exits |
+| Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, and the workspace as one archive | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
 | Checks contract | ACE and the checks component | A finished workspace and the task's checks | A score with its check outcomes |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 
@@ -234,6 +307,17 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD6:** the agent takes tools from MCP servers through configuration. ACE records the calls through a recording MCP proxy.
 - **AD7 and AD8:** the agent and the checks accept A2A tasks. Until sign-in (M20), their endpoints listen only on the
   local machine, or require a key.
+
+## Changed by the sandbox API's review (2026-12-22)
+
+The review panel of [agent-sandbox#1](https://github.com/StrGm-AI-Ltd/agent-sandbox/pull/1) found concepts that the
+contract needed and the model lacked. The owner accepted every change:
+- a sandbox, not a sandbox session, because other products use sandboxes and have no runs;
+- commands and sandbox keys as entities of the sandbox service;
+- each sandbox records the client that started it, and a client sees only its own;
+- stopping comes before removing, so the final workspace is taken from a sandbox where nothing runs;
+- the memory and disk limits act on commands, and a lease ends a sandbox whose client has gone;
+- the agent image, and the sandbox settings copied into the run's record.
 
 ## Decided in the review (2026-12-22)
 
