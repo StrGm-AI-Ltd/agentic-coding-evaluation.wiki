@@ -44,7 +44,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Golden result | What a correct solution produces, which checks compare against |
 | Harness | The agent's code around the model: its prompts, tools, loop and compaction |
 | Agent | The program that does a task, using a model through a harness. ACE's own agent is a separate solution |
-| Agent contract | How ACE gives an agent a task and gets its result: a task file in, and a result file out when the agent exits. It's versioned |
+| Agent contract | How ACE gives an agent a task, follows it, steers it and gets its result: A2A, with the agent as its server. It's versioned |
 | Model server | A program or a service that serves models through an API, such as llama.cpp, oMLX or a fake server |
 | Model | A model as one model server offers it, with its name and context limit |
 | Context limit | The largest prompt, in tokens, that a model accepts on its server |
@@ -112,7 +112,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 stateDiagram-v2
     [*] --> CREATED
     CREATED --> PREPARING: start
-    PREPARING --> RUNNING: sandboxes ready, agent's command started
+    PREPARING --> RUNNING: sandboxes ready, agent's A2A task started
     RUNNING --> SCORING: agent finished
     SCORING --> SCORED: score computed
     PREPARING --> FAILED
@@ -122,8 +122,9 @@ stateDiagram-v2
     FAILED --> [*]
 ```
 
-**Starting and ending the agent:** ACE starts the agent as a command in the agent sandbox. The agent has finished
-when that command ends. ACE then revokes the agent's sandbox key, and stops the task sandbox, which ends every process
+**Starting and ending the agent:** ACE starts the agent's A2A server as a command in the agent sandbox, then sends
+it the task over A2A. The agent has finished when its A2A task reaches a final state, or when its command ends. ACE
+then revokes the agent's sandbox key, and stops the task sandbox, which ends every process
 in it. It takes the final workspace from the stopped sandbox, stores the archive and records its digest. It removes both
 sandboxes by the time the run ends.
 
@@ -276,7 +277,7 @@ classDiagram
 
 | Contract | Between | In | Out |
 |---|---|---|---|
-| Agent contract | ACE and any agent | A task file. It holds the task's statement, the task sandbox's id with a sandbox key for it, the recorded endpoint's address, and limits on turns and time | A result file: DONE, GAVE_UP, LIMIT_REACHED or ERROR, with a summary. Then the agent exits |
+| Agent contract | ACE and any agent, over A2A | An A2A task. It holds the task's statement, the task sandbox's id with a sandbox key for it, the recorded endpoint's address, and limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5) | The task's status as it changes, then a final state with the agent's summary: DONE, GAVE_UP, LIMIT_REACHED or ERROR |
 | Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, and the workspace as one archive | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
 | Checks contract | ACE and the checks component | A finished workspace and the task's checks | A score with its check outcomes |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
@@ -305,8 +306,17 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
   and puts its certificate authority in the image's trust stores.
 - **AD5:** the checks component runs on its own, and scores a finished workspace through the checks contract.
 - **AD6:** the agent takes tools from MCP servers through configuration. ACE records the calls through a recording MCP proxy.
-- **AD7 and AD8:** the agent and the checks accept A2A tasks. Until sign-in (M20), their endpoints listen only on the
-  local machine, or require a key.
+- **AD7 and AD8:** the agent's A2A server, which ACE already uses from M1, publishes an Agent Card, so a coding
+  factory can use it too. The checks accept A2A tasks. Until sign-in (M20), these endpoints listen only on the local
+  machine, or require a key.
+
+## Changed by the owner's question on the agent contract (2026-12-22)
+
+With a task file in and a result file out, ACE couldn't send the agent a message mid-run (TK23). It also couldn't
+know the agent's state, or let the agent ask a question. So the owner chose A2A as the agent contract, in place of the process contract
+([#753](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-7970327079)). The agent runs
+an A2A server in its sandbox, which only the host machine reaches. ACE still measures everything at the recorded
+endpoint and the task sandbox, never from the agent's own reports. M1 builds the start, the result and cancel.
 
 ## Changed by the sandbox API's review (2026-12-22)
 
