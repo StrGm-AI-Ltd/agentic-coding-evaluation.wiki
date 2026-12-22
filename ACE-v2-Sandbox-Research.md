@@ -59,10 +59,10 @@
 |---|---|
 | 1. macOS and Linux, no GPU | Met: "macOS: Apple Silicon", "Linux: KVM enabled" |
 | 2. Nothing outside the workspace | Likely met by the virtual machine boundary. The experiment has to check the shared folders |
-| 3. Closed network with an allowlist | An allowlist exists (allowed hosts and ports). Whether the network is closed by default is not stated |
+| 3. Closed network with an allowlist | Met with settings. The network is open by default, so ACE must pass a policy that denies by default. HTTPS to an allowed host needs TLS interception |
 | 4. Refuses to start without its controls | Not stated. ACE's adapter has to check the controls before it starts a task |
 | 5. Records every attempt | Not stated. ACE's adapter has to record commands and network attempts |
-| 6. Docker, Gradle and a database inside | Docker inside a sandbox has a guide. Gradle and a database are not stated |
+| 6. Docker, Gradle and a database inside | Met on macOS in the experiment: Docker with PostgreSQL, and a Gradle build with only Maven Central allowed |
 | 7. Limits | CPU and memory are set in its examples. Disk and time limits are not stated |
 | 8. Fresh and quick | "Average boot times under 100 milliseconds", measured on an M1 machine |
 | 9. A contract not tied to ACE | A CLI, an MCP server, and SDKs for TypeScript, Python, Rust, Go and Ruby. No Java SDK, so ACE calls the CLI or a small service |
@@ -70,6 +70,9 @@
 | 11. Licence and maintenance | Apache-2.0, about 9,500 stars. It calls itself beta |
 
 ## The throwaway experiment
+
+The macOS half passed on 2026-12-22. Its results are on [ACE v2 Experiments](ACE-v2-Experiments).
+
 
 It tests the riskiest assumption: a sandbox on macOS and Linux keeps an agent inside it. It must do so without breaking
 the tools a coding task needs. The code is thrown away afterwards.
