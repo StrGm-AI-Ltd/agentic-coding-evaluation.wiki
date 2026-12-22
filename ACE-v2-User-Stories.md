@@ -569,26 +569,27 @@ TK49's DEALER details. BC1 to BC7 cover:
   - On 2026-12-19: DECK decides placement itself (DEALER + DECK D270, dealer-deck SM10). So DEALER + DECK got a story, dealer-deck SM21. It lets a benchmarking client such as ACE ask DECK for a given placement, but only with the server manager's permission. DECK labels those runs as benchmarks. DECK keeps choosing for everyone else.
   - On 2026-12-21, the owner changed this: ACE no longer asks for a placement. Instead, DECK's server manager pins a placement in a profile: its workers, their order and their links. llama.cpp's memory fit still sets each worker's share ([dealer-deck#492](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/492)). A DEALER + DECK design round will decide how a client asks for that profile.
 
-### Checked on 2026-12-22: gaps, proposed for the owner's decision
+### Decided by the owner on 2026-12-22, from the decisions check
 
-The decisions above were checked against the stories in their new order. These seven gaps are proposals, not decisions:
-1. **M1 runs commands that a model wrote, before the sandbox exists (M2).** M1 can use a real model server (TK2). Proposal:
+The decisions above were checked against the stories in their new order. That found seven gaps, and the owner
+accepted the proposal for each one:
+1. **M1 runs commands that a model wrote, before the sandbox exists (M2).** M1 can use a real model server (TK2). Decided:
    in M1, run the agent's commands in a Docker container, through the sandbox's contract. Docker then becomes that
    contract's first adapter, and microsandbox its second, in M2.
 2. **M1 records requests before the rule that keeps keys out of records (TK20, M3).** A recorded request could hold an
-   API key. Proposal: TK20's rule applies from M1, so the recorder never stores a credential.
+   API key. Decided: TK20's rule applies from M1, so the recorder never stores a credential.
 3. **Three public contracts aren't yet versioned:** the sandbox's (AD9), the checks' (AD5) and the plugins'. Other
-   products and plugin authors depend on them. Proposal: version each one from its first release, like the agent's
+   products and plugin authors depend on them. Decided: version each one from its first release, like the agent's
    contract and the results API.
 4. **ACE accepts A2A tasks in M2, long before sign-in (M20).** An open endpoint would let anyone run work on the
-   machine. Proposal: until M20, ACE's A2A endpoints listen only on the local machine, or require a key like HD53's.
-5. **After AD5, it's unclear which part owns which plugins.** Proposal: the checks component owns everything that scores
+   machine. Decided: until M20, ACE's A2A endpoints listen only on the local machine, or require a key like HD53's.
+5. **After AD5, it's unclear which part owns which plugins.** Decided: the checks component owns everything that scores
    a finished workspace: checks, scoring, failure-mode detectors and golden results. ACE's core owns tasks, levels and
    runs.
 6. **Recording an external agent's MCP calls and A2A messages needs ACE in the middle.** Otherwise ACE can't see them
-   (AD6, HD55). Proposal: ACE provides recording proxies for MCP and A2A, like its recorded model endpoint (HD28). The
+   (AD6, HD55). Decided: ACE provides recording proxies for MCP and A2A, like its recorded model endpoint (HD28). The
    sandbox's allowlist then points only at ACE's proxies.
-7. **Ids and the record format must survive imports, exports and publication** (TK13, TK67, TK87, MP3). Proposal:
+7. **Ids and the record format must survive imports, exports and publication** (TK13, TK67, TK87, MP3). Decided:
    every record gets a UUID v7 where it's created, and keeps it when it's exported, imported or published. v0.x's ids
    become legacy ids. The record format is versioned from M1, and later versions read every earlier one.
 
