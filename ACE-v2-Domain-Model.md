@@ -2,8 +2,7 @@
 
 > **Status: M1's design document, reviewed by the owner on 2026-12-22.** It models M1, the walking skeleton, in detail,
 > and sketches M2. It comes from the stories and decisions on [ACE v2 User Stories](ACE-v2-User-Stories), not from
-> v0.x's code. The API, the tables and the code follow from it. Two proposals still wait for the owner's word, marked
-> "Proposed" below.
+> v0.x's code. The API, the tables and the code follow from it.
 
 ## What M1 must cover
 
@@ -88,7 +87,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 |---|---|
 | id | RunId, a UUID v7 |
 | owner | OwnerId, a UUID v7 |
-| task | TaskRef: the scenario plugin's name and version, and the task's id |
+| task | TaskRef: the scenario plugin's name, version and content digest, and the task's id |
 | setup | Setup: a ModelRef, a HarnessConfig and its settings |
 | toolchain image | ImageDigest, such as `sha256:…` |
 | task sandbox | SandboxSessionId: the sandbox where the agent's commands run |
@@ -163,7 +162,7 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 |---|---|
 | id | ScoreId, a UUID v7 |
 | run | RunId |
-| scoring method | The plugin's name and version |
+| scoring method | The plugin's name, version and content digest |
 | check outcomes | For each check: its id, PASSED, FAILED or NOT_ATTEMPTED, points got and points possible, and its evidence |
 | total | A percentage, from 0 to 100 |
 | computed | An instant, in UTC |
@@ -249,10 +248,10 @@ The owner answered the draft's four questions, and then two more: where the agen
 | Where does the agent run? (question 5) | In a sandbox of its own | So ACE records every exchange, whoever wrote the agent (HD28). The agent's sandbox starts from the agent's own image, never the task's toolchain image, so the agent's Java never mixes with the task's tools. Each run then has two sandboxes. The macOS test measured about 160 MB for each idle sandbox, before the agent's Java virtual machine |
 | Does the checks component get its own repository too? (question 6) | Yes, from M1 | The checks component owns scoring from M1, so it moves out of ACE's repository only once. M1 then has four repositories: ACE, the agent, the sandbox and the checks. Each publishes its contract as a versioned artifact |
 
-**Proposed, to go with the plugin answer:** a run record also keeps a digest of each plugin's content, as it does for
+**Decided by the owner on 2026-12-22, with the plugin answer:** a run record also keeps a digest of each plugin's content, as it does for
 the toolchain image (HD29). A publisher can release the same version again with other content, and the digest shows
 that.
 
-**Proposed, to go with the answer on where the agent runs:** the agent reaches the sandbox's API with a key that works
+**Decided by the owner on 2026-12-22, with the answer on where the agent runs:** the agent reaches the sandbox's API with a key that works
 only for its own run's task sandbox. With it, the agent runs commands and reads and writes files there. It can't start a
 sandbox, stop one or change a network policy. Without that limit, an agent could use the API to loosen its own sandbox.
