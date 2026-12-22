@@ -6,6 +6,7 @@
 | Assumption | Needed before | Status |
 |---|---|---|
 | Model servers report what they did | M1, the walking skeleton (HD28) | Partly, on oMLX on 2026-12-22. It reports tokens, timings and its cache. It doesn't report sampling values, and one endpoint's cache figures are wrong |
+| Docker can limit a sandbox's disk | M1, the walking skeleton (the sandbox's Docker adapter) | Not started. The sandbox API requires a disk limit, and the review of agent-sandbox#1 found no proof that Docker applies one on macOS. Without it, the adapter refuses every sandbox |
 | A sandbox on macOS and Linux keeps an agent inside | M2, reusable parts (AD9) | Passed on macOS on 2026-12-22. The Linux half runs before M2 is modelled |
 | A few repeated runs are enough for a recommendation | M4, compare and recommend (TK5, TK6) | First evidence from v0.x: probably not. A proper test waits for model server time |
 | The first scenario separates mid-size local models | M4 (TK74) | First evidence from v0.x: the harder task scores zero for most models. A proper test waits for model server time |
