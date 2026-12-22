@@ -5,11 +5,54 @@
 
 | Assumption | Needed before | Status |
 |---|---|---|
-| Model servers report what they did | M1, the walking skeleton (HD28) | Blocked: the owner approved using oMLX while it runs, but its server is off |
+| Model servers report what they did | M1, the walking skeleton (HD28) | Partly, on oMLX on 2026-12-22. It reports tokens, timings and its cache. It doesn't report sampling values, and one endpoint's cache figures are wrong |
 | A sandbox on macOS and Linux keeps an agent inside | M2, reusable parts (AD9) | Passed on macOS on 2026-12-22. The Linux half runs before M2 is modelled |
 | A few repeated runs are enough for a recommendation | M4, compare and recommend (TK5, TK6) | First evidence from v0.x: probably not. A proper test waits for model server time |
 | The first scenario separates mid-size local models | M4 (TK74) | First evidence from v0.x: the harder task scores zero for most models. A proper test waits for model server time |
 | A plan can be scored reliably | M9, my own tasks and plugins (HD10, TK16) | Not started. It runs before M9 is modelled |
+
+## Model servers report what they did
+
+The assumption: a model server reports the sampling values it applied, and how much of each prompt came from its cache
+(TK49, HD30). On 2026-12-22, the test sent a few small requests to oMLX on the owner's Mac. It used two models:
+Qwen3.5-9B, on oMLX's engine for vision models, and Qwen3.5-27B, on its batched engine. Each response was compared with
+oMLX's own log.
+
+**Results on oMLX:**
+
+| What was checked | Result |
+|---|---|
+| Tokens | Every response reported its prompt and completion tokens |
+| Timings | The OpenAI-style endpoint reported the time to the first token, the prefill time, the generation time and the total. The Anthropic-style endpoint reported no timings |
+| Model load | The first request after a load reported the load time on its own: 17.5 seconds for the 27B model. The other timings leave it out |
+| Cache, on the OpenAI-style endpoint | Correct. When the log showed 1,637 tokens reused, the response reported 1,637 cached tokens. The prefill took 0.4 seconds instead of 18.6 |
+| Cache, on the Anthropic-style endpoint | Wrong. The log showed 1,637 tokens reused three times, and each response reported 0 |
+| Cache reuse | The 27B model reused the cache on the next identical request. The 9B model reused it only after a pause of a few seconds. The cause isn't known |
+| Sampling values | Never reported. oMLX has defaults of its own, such as a temperature of 1.0, and some models have their own settings. A response doesn't say which values applied |
+| Context limits | The model list gives each model's limit, and each matched oMLX's settings for that model. A prompt of 70,212 tokens was accepted by a model listed at 262,144 tokens. oMLX's global setting of 65,536 tokens didn't refuse it |
+| Response timing | For that long prompt, oMLX sent the response's headers after 2.4 seconds, and its body after 251 seconds. A 20-second read timeout never fired |
+| Streaming | The first chunk is a keep-alive chunk, with "keepalive" as its model name and no text |
+| Too little memory | oMLX refused to load the 27B model with HTTP 507 and a clear message. Its memory guard could free only 14.7 GB of the 14.9 GB needed |
+
+**What ACE's model server adapters and recorded endpoint have to do,** from these results:
+- record the sampling values that ACE sent as requested values, never as applied ones (TK49);
+- know, for each kind of server, which reported figures they can trust. On oMLX, cache figures come only from the
+  OpenAI-style endpoint (AD4, HD30);
+- compare each reported cache figure with the prefill time, because a fast prefill with 0 cached tokens shows a wrong
+  figure;
+- keep a model's load time apart from the exchange's timings, so a load doesn't count as slow serving;
+- time an exchange until its body ends, not until its headers arrive;
+- give each exchange an overall time limit, because a read timeout can't catch a stalled oMLX;
+- skip keep-alive chunks in a stream;
+- treat HTTP 507 as a serving failure, not an agent failure (TK54).
+
+**llama.cpp, from its documentation only.** Its server adds a `timings` object to each response. In it, `cache_n`
+counts the prompt tokens reused from the cache, and `prompt_n` the prompt tokens processed. It returns its own extra
+fields only in a debugging field, `__verbose`. Whether those fields include the sampling values isn't checked. The
+sources are llama.cpp's server README and `tools/server/server-task.cpp`.
+
+**Not tested yet:** llama.cpp itself, hosted endpoints, tool calls, several requests at once, and models that predict
+several tokens at a time.
 
 ## A sandbox on macOS and Linux
 

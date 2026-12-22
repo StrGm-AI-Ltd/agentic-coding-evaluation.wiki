@@ -1,6 +1,7 @@
 # ACE v2 Domain Model
 
-> **Status: a draft for the owner's review, written on 2026-12-22.** It models M1, the walking skeleton, in detail, and
+> **Status: a draft, written on 2026-12-22.** The owner answered its four questions the same day. Two new questions are
+> open, at the end of the page. It models M1, the walking skeleton, in detail, and
 > sketches M2. It comes from the stories and decisions on [ACE v2 User Stories](ACE-v2-User-Stories), not from v0.x's
 > code. Once the owner has reviewed it, this page becomes the design document, and the API, the tables and the code
 > follow from it.
@@ -75,7 +76,8 @@ a real model server. It isn't released to users yet: it proves the architecture.
 
 **Rules for every part:**
 - A part refers to another part's entity by its id only. There are no shared tables between parts.
-- The recorded endpoint is part of ACE. The sandbox's network policy lets the agent reach only that endpoint.
+- The recorded endpoint is part of ACE. Where the agent runs decides whether ACE can make every exchange pass through it
+  (open question 5).
 - The agent gets nothing from ACE that an external agent wouldn't get: no held-out checks, and no results during a run.
 
 ## The entities
@@ -86,7 +88,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 |---|---|
 | id | RunId, a UUID v7 |
 | owner | OwnerId, a UUID v7 |
-| task | TaskRef: the scenario's id and version, and the task's id |
+| task | TaskRef: the scenario plugin's name and version, and the task's id |
 | setup | Setup: a ModelRef, a HarnessConfig and its settings |
 | toolchain image | ImageDigest, such as `sha256:…` |
 | record format version | A positive integer, set when the run is created |
@@ -123,8 +125,10 @@ stopped by a serving failure doesn't count in the success rate (TK54, later).
 | sequence | A positive integer. It goes up by one in each run |
 | request and response | The bodies as sent and received, with every credential removed |
 | timings | Time to the first token, and total time, in milliseconds |
-| tokens | Prompt, completion and cached tokens, each zero or more. Cached is empty when the server doesn't say |
+| tokens | Prompt, completion and cached tokens, each zero or more. Cached is empty when the server doesn't say, or when its adapter knows that the server's figure is wrong |
 | counted by | Who counted the tokens: ACE at the endpoint, or the server's own report |
+| requested sampling values | The values that ACE sent. Servers apply defaults of their own, and most don't say which values applied ([ACE v2 Experiments](ACE-v2-Experiments)) |
+| model load | The time that the server spent loading the model, when it says. It's kept apart from the timings |
 | outcome | ExchangeOutcome: OK, ERROR or TIMEOUT |
 
 ### Model server and model
@@ -156,7 +160,7 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 |---|---|
 | id | ScoreId, a UUID v7 |
 | run | RunId |
-| scoring method | The plugin's id and version |
+| scoring method | The plugin's name and version |
 | check outcomes | For each check: its id, PASSED, FAILED or NOT_ATTEMPTED, points got and points possible, and its evidence |
 | total | A percentage, from 0 to 100 |
 | computed | An instant, in UTC |
@@ -227,12 +231,34 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD7 and AD8:** the agent and the checks accept A2A tasks. Until sign-in (M20), their endpoints listen only on the
   local machine, or require a key.
 
-## Questions for the review
+## Decided in the review (2026-12-22)
 
-1. **Where do the agent and the sandbox live?** In repositories of their own, or as modules of ACE's repository until
-   their contracts settle?
-2. **How are plugins identified?** By a name and a version, like a library, or by a UUID with a name beside it?
-3. **Which database does M1 use?** PostgreSQL fits the code conventions and the later hosted ACE. SQLite is simpler to
-   install on a tinkerer's machine.
-4. **Which language is the agent written in?** Java keeps one stack. Another language may suit coding factories
-   better.
+The owner answered the draft's four questions.
+
+| Question | The owner's answer | What follows from it |
+|---|---|---|
+| Where do the agent and the sandbox live? | In repositories of their own | The build enforces the boundary, because the agent can't reach ACE's code. A contract change then needs a release in two repositories. So each repository publishes its contract as a versioned artifact, and both sides run contract tests |
+| How are plugins identified? | By a name and a version | Plugins are published artifacts, like libraries and images, not ACE's records. So they don't get a UUID v7. A plugin's name never changes once published. It starts with its publisher, such as `strgm-ai/accounting`, so two publishers can't use the same name |
+| Which database does M1 use? | PostgreSQL | It fits the code conventions and the hosted ACE (M20). The cost falls on tinkerers, who must run a database. So the first release to tinkerers (M3) starts PostgreSQL with ACE in one command (AD2). Tests use Testcontainers |
+| Which language is the agent written in? | Java | ACE has one stack, under one set of code conventions. M2 needs MCP and A2A, and both have official Java SDKs: MCP's under MIT, A2A's under Apache-2.0. The agent contract stays free of any language, so harness developers can bring agents written in any language |
+
+**Proposed, to go with the plugin answer:** a run record also keeps a digest of each plugin's content, as it does for
+the toolchain image (HD29). A publisher can release the same version again with other content, and the digest shows
+that.
+
+## Open questions
+
+5. **Where does the agent run?** This draft says two things that don't fit together. The agent sends its commands into
+   the sandbox from outside. But the sandbox's network policy was meant to let the agent reach only the recorded
+   endpoint. A policy on the sandbox doesn't limit an agent outside it. So an external agent could call a model
+   directly, and the run record would miss that exchange (HD28).
+   - **A. On the host, outside any sandbox:** the simplest option. ACE records only the exchanges that the agent sends
+     through the recorded endpoint.
+   - **B. In a sandbox of its own (recommended):** its network policy allows only the recorded endpoint and the task's
+     sandbox. So ACE records every exchange, for any agent. Each run costs a second sandbox and a Java virtual machine.
+     The macOS test measured about 160 MB for each idle sandbox.
+   - **C. Inside the task's sandbox:** one sandbox for each run. But the task's commands could change the agent's own
+     files, and every toolchain image must carry the agent's Java.
+6. **Does the checks component get its own repository too?** Recommended: yes, from M1, for the same reasons as the
+   agent and the sandbox. The checks component owns scoring from M1. Moving it out of ACE's repository in M2 would move
+   its code twice.
