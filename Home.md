@@ -19,6 +19,7 @@ For the project's own top-level docs, see the [repo README](https://github.com/S
 ## ACE v2
 
 * **[ACE v2 User Stories](ACE-v2-User-Stories)** — the user stories for ACE v2, by type of user, each with its milestone. ACE v2 is a rewrite that starts from its stories. Review comments go to [#751](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/751).
+* **[ACE v2 Sandbox Research](ACE-v2-Sandbox-Research)** — open-source sandboxes compared for AD9, with a recommendation and the experiment that tests it ([#752](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/752)).
 
 ## User manual
 
