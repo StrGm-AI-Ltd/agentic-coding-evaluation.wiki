@@ -56,9 +56,10 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Recorded endpoint | ACE's proxy between the agent and the model server. It records every exchange |
 | Exchange | One request to a model and its response, with timings and token counts |
 | Sandbox | The isolated place where an agent's commands run. It's reached through the sandbox's contract |
-| Sandbox session | One sandbox, started for one run and removed after it |
+| Sandbox session | One sandbox, started for one run and removed after it. A run's result is opened later in a new session (TK95, M7) |
 | Toolchain image | The image a sandbox starts from, with the tools a task needs. It's recorded by its digest |
 | Workspace | The task's files inside a sandbox, where the agent works |
+| Final workspace | The workspace as it was when the agent finished, recorded by its digest. Checks score it, and TK95 opens it later |
 | Check outcome | One check's result for one run: passed, failed or not attempted, with its points and evidence |
 | Score | The total of a run's check outcomes, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
@@ -91,6 +92,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | task | TaskRef: the scenario plugin's name and version, and the task's id |
 | setup | Setup: a ModelRef, a HarnessConfig and its settings |
 | toolchain image | ImageDigest, such as `sha256:…` |
+| final workspace | WorkspaceDigest, set when the agent finishes. It's the run's raw evidence: checks score it, and TK95 opens it |
 | record format version | A positive integer, set when the run is created |
 | state | RunState, below |
 | failure | FailureReason, set only when the state is FAILED |
@@ -187,7 +189,8 @@ classDiagram
 ## The aggregates and their invariants
 
 1. **A run, with its exchanges.**
-   - A run's task, setup, image and record format never change after it's created.
+   - A run's task, setup, image and record format never change after it's created. Its final workspace never changes
+     once it's recorded.
    - Its state moves only along the lifecycle above.
    - Exchanges are added only while it's RUNNING, in sequence order, and never changed.
    - A SCORED run has at least one score.
@@ -200,7 +203,7 @@ classDiagram
 | Contract | Between | In | Out |
 |---|---|---|---|
 | Agent contract | ACE and any agent | The task's statement, the workspace in a sandbox session, the recorded endpoint's address, and limits on turns and time | DONE, GAVE_UP, LIMIT_REACHED or ERROR, and a summary |
-| Sandbox contract | ACE, the agent and the sandbox | An image, a network policy, limits, and the workspace's files | A session id. Then commands with their output and exit code, and files read and written |
+| Sandbox contract | ACE, the agent and the sandbox | An image, a network policy, limits, and the workspace's files | A session id. Then commands with their output and exit code, and files read and written. At the end, the whole workspace as one archive |
 | Checks contract | ACE and the checks component | A finished workspace and the task's checks | A score with its check outcomes |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 

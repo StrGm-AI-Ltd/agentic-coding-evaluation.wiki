@@ -89,7 +89,7 @@
 | M4 Compare and recommend | TK | A tinkerer compares two or more setups on a task, with repeats, and gets a recommendation they can trust. This proves the concept | 5 | – |
 | M5 Watch and control runs | TK | A tinkerer watches a long run live and steers it. They can pause, resume or cancel it without losing work | 14 | – |
 | M6 Results I can act on | TK | A tinkerer picks the best setup for their priorities, cost and memory, with enough repeats to trust the choice. Results from v0.x come along | 13 | – |
-| M7 What the agent did | TK | When a run fails, a tinkerer sees why, and which failure modes each setup hits. They also see any unsafe action that the agent tried | 10 | HD4 |
+| M7 What the agent did | TK | When a run fails, a tinkerer sees why, and which failure modes each setup hits. They also see any unsafe action that the agent tried | 11 | HD4 |
 | M8 Easy to start and understand | TK | A new tinkerer gets from install to a first comparison without help, and understands every result and every page | 13 | – |
 | M9 My own tasks and plugins | TK | A tinkerer tests models on their own code and on planning tasks. They add scenarios, checks and scoring as plugins | 8 | HD10 |
 | M10 Tune my setup, and weigh hosted models | TK | A tinkerer finds the best settings for a model, and catches a drop after an upgrade. They also compare local setups with hosted models on cost | 11 | MP1, MP6 |
@@ -208,6 +208,7 @@ Runs models on their own hardware, and wants to know which model, harness and co
 | TK92 | Ask the assistant to act for me, such as starting a job or setting up a comparison. Before each action runs, I see it and confirm it. The assistant can never do anything that I couldn't do myself | Later | Owner |
 | TK93 | Inside ACE, read how to set it up for my model server and run my first comparison, with every setting explained | M3 | Owner |
 | TK94 | Beside each result, read what every score and check means, how the score adds up, and how sure a comparison is | M8 | Owner |
+| TK95 | After a run ends, open its solution in a new sandbox, start it and try it by hand. The run's score and record stay as they were | M7 | Owner |
 
 ## Harness or agent developer (HD)
 
@@ -515,6 +516,17 @@ From the owner's assistant stories (2026-12-21):
 - **TK92, TK91:** an assistant that reads text written by others, and can act, could be steered by instructions hidden in
   that text. Two things stop such text from acting through the assistant. First, the user confirms every action.
   Second, the assistant has no way of its own to send data out.
+
+From the owner's story of trying a run's solution (2026-12-22):
+- **TK95, TK27, TK28:** each run keeps its final workspace, recorded by its digest. Its score comes from that copy, and
+  TK95 opens the same copy. So nothing done by hand changes a score or a record.
+- **TK95, HD29:** ACE starts the new sandbox from the run's final workspace and its toolchain image. A run's own sandbox
+  is never kept: the owner chose this over keeping it (2026-12-22). So no kept sandbox holds memory that a model server
+  needs.
+- **TK95, TK7:** the new sandbox has no agent and no route to a model server. Only the local machine can reach it, on
+  the ports that the tinkerer opens. It stops after a time limit, or when the tinkerer removes it.
+- **TK95:** anything that the agent installed outside the workspace is missing in the new sandbox. If the solution then
+  fails to start, it depended on more than its own files.
 
 **Needs from DEALER + DECK:** some stories need DEALER + DECK's benchmarking client stories, BC1 to BC7, in
 [dealer-deck#151](https://github.com/StrGm-AI-Ltd/dealer-deck/issues/151). These stories are DO1 to DO3, DO10, DO11 and
