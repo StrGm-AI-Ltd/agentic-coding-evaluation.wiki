@@ -248,6 +248,9 @@ The owner answered the draft's four questions, and then two more: where the agen
 | Where does the agent run? (question 5) | In a sandbox of its own | So ACE records every exchange, whoever wrote the agent (HD28). The agent's sandbox starts from the agent's own image, never the task's toolchain image, so the agent's Java never mixes with the task's tools. Each run then has two sandboxes. The macOS test measured about 160 MB for each idle sandbox, before the agent's Java virtual machine |
 | Does the checks component get its own repository too? (question 6) | Yes, from M1 | The checks component owns scoring from M1, so it moves out of ACE's repository only once. M1 then has four repositories: ACE, the agent, the sandbox and the checks. Each publishes its contract as a versioned artifact |
 
+**The repositories,** created on 2026-12-22 from StrGm AI's project template, under the Prosperity Public License 3.0.0:
+[coding-agent](https://github.com/StrGm-AI-Ltd/coding-agent), [agent-sandbox](https://github.com/StrGm-AI-Ltd/agent-sandbox) and [code-checks](https://github.com/StrGm-AI-Ltd/code-checks).
+
 **Decided by the owner on 2026-12-22, with the plugin answer:** a run record also keeps a digest of each plugin's content, as it does for
 the toolchain image (HD29). A publisher can release the same version again with other content, and the digest shows
 that.
