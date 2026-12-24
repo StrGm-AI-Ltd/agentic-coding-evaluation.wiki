@@ -575,7 +575,7 @@ TK49's DEALER details. BC1 to BC7 cover:
   - **ACE's own agent is treated like external agents (HD2, HD51):** it gets nothing from ACE that an external agent doesn't get, such as ACE's internals, held-out tests or check results during a run. So its scores compare fairly with theirs. Its results are marked as StrGm AI's own, as the impartiality decisions above require of any vendor.
   - **Open, for M1's model:** where the agent lives. It could have a repository of its own, or a build of its own in ACE's repository until its contract stops changing.
   - **A2A, from the owner's story:** since the owner's priorities of 2026-12-22, ACE uses the agent's A2A server from
-    M1, and the agent and ACE accept other clients' A2A tasks from M2 (AD7, AD8). Teams of agents over A2A come in M16
+    M1. The agent and ACE accept other clients' A2A tasks from M2 (AD7, AD8). Teams of agents over A2A come in M16
     (HD55). A2A is the agent contract on the wire, and both cores reach it only through an adapter. The contract, a
     profile of A2A 1.0, is designed in M1 ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)). It
     maps every A2A state, and the two sides negotiate its minor version. ACE's A2A interface is versioned from its first
