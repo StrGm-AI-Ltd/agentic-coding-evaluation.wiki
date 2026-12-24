@@ -164,7 +164,8 @@ fails with one of these causes when ACE saw it, even when the agent's task ended
 
 - SERVING_FAILURE, when the recorded endpoint saw the model server crash, run out of memory or restart (TK54). An
   exchange that ended with an error isn't enough on its own;
-- SANDBOX_FAILURE, when a sandbox ended FAILED, or the agent's command was LOST;
+- SANDBOX_FAILURE, when a sandbox ended FAILED, or the agent's command was LOST. One exception: the agent's sandbox
+  failed with IMAGE_LABELS_TOO_LARGE. Then the agent image's author is at fault, so the run fails with AGENT_FAILURE;
 - ACE_FAILURE, when a sandbox stopped because its lease lapsed, or ACE restarted during the run;
 - TIME_LIMIT, when a sandbox or the agent's command reached its time limit, or when the agent overran its own and ACE
   cancelled it.
