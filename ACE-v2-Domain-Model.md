@@ -40,8 +40,10 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Scenario | A plugin that offers coding tasks, with their starting workspace and golden results, such as coding an accounting system |
 | Task | One piece of coding work in a scenario, with a statement, a starting workspace and checks |
 | Starting workspace | The files a task starts from: a repository at a fixed commit |
-| Check | A test that decides whether one part of a task succeeded. It's worth a number of points |
+| Check | A test that decides whether one part of a task succeeded. It's worth a number of points. In version 1.0 of the checks contract, a check is a command that runs in a new sandbox from its image. It passes when the command exits with code 0 |
 | Golden result | What a correct solution produces, which checks compare against |
+| Check files | The files that a task's checks need and the agent never sees: held-out tests and golden results. They travel to the checks component as one archive |
+| Checks client | A product that asks the checks component for scores, with a key of its own, such as ACE's core or a coding factory. It sees only its own scores |
 | Harness | The agent's code around the model: its prompts, tools, loop and compaction |
 | Agent | The program that does a task, using a model through a harness. ACE's own agent is a separate solution |
 | Agent contract | How ACE gives an agent a task, follows it, steers it and gets its result. It's a profile of A2A 1.0, with the agent as its server. It's versioned, and the two sides negotiate its minor version |
@@ -68,8 +70,8 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | A2A key | The key that ACE makes for each start of an agent, and passes in the agent's environment. The agent refuses any A2A request without it, except a request for its Agent Card. ACE never records it |
 | Endpoint key | The key that a run's agent sends to the recorded endpoint. It works for that run only, and only while the run is RUNNING. The endpoint finds the run by it |
 | Final workspace | The task sandbox's workspace once the agent's task or its command has ended, and every process in that sandbox has ended. ACE stores it as an archive, recorded by the archive's digest. Checks score that archive, and TK95 opens it |
-| Check outcome | One check's result for one run: passed, failed or not attempted, with its points and evidence |
-| Score | The total of a run's check outcomes, computed by one scoring method at one version |
+| Check outcome | One check's result in one score: passed, failed or not attempted, with its points and evidence |
+| Score | The total of the check outcomes for one final workspace, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
 | Run record | Everything that produced a run and its result, in a format that's versioned |
 
@@ -80,7 +82,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes, scores and the agent's A2A task, by id |
 | The agent | Its own loop, tools and plugins (TK24, later), and its A2A tasks, with their status messages and artifacts | The run, by an id it's given; it never reads ACE's data |
 | The sandbox service | Sandboxes, with their workspaces, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
-| The checks component | Check outcomes, scores and scoring methods | The run, by id, and its final workspace, by digest |
+| The checks component | Scores, with their check outcomes, and scoring methods | What it scores, by the client's correlation id (ACE's run id). The final workspace and the check files, by digest |
 | The recorded endpoint | Exchanges, as it records them for a run | The run and the model server, by id |
 
 **Rules for every part:**
@@ -290,13 +292,41 @@ once.
 | Attribute | Type and bounds |
 |---|---|
 | id | ScoreId, a UUID v7 |
-| run | RunId |
+| client | The checks client that asked for it |
+| correlation id | The client's own id for what it scores. ACE's core sets it to the run's id. Several scores may share one |
+| state | ScoreState: PENDING, RUNNING, COMPUTED, FAILED or CANCELED |
+| checks | The checks as the client gave them: each one's id, name, description, points, time limit, image digest and command |
+| workspace | The final workspace's digest |
+| check files | The check files' digest. Empty when the task has none |
+| allowlist | The hosts that the checks' sandboxes may reach. Empty means no network |
 | scoring method | The plugin's name, version and content digest |
 | check outcomes | For each check: its id, PASSED, FAILED or NOT_ATTEMPTED, points got and points possible, and its evidence |
-| total | A percentage, from 0 to 100 |
-| computed | An instant, in UTC |
+| complete | Whether every check was attempted. Set once it's COMPUTED |
+| total | A percentage, from 0 to 100. Set once it's COMPUTED |
+| failure reason | Why it FAILED, such as INPUTS_NOT_RECEIVED. Set only when it FAILED |
+| created and ended | Instants, in UTC |
 
-A score never changes. Scoring a run again makes a new score, and the run keeps its raw evidence for that.
+A check outcome's evidence is the command's exit code, its duration, and the last 64 KiB of its standard output and
+of its standard error. A NOT_ATTEMPTED outcome gives its reason: SANDBOX_FAILURE, IMAGE_UNAVAILABLE or CANCELED. Such a
+check counts 0 of its points, and the score is still COMPUTED, with `complete` false.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: client asks for a score
+    PENDING --> RUNNING: its declared archives have arrived
+    RUNNING --> COMPUTED: every check has an outcome
+    PENDING --> FAILED: an archive missing for 10 minutes, or refused
+    RUNNING --> FAILED
+    PENDING --> CANCELED: client cancels
+    RUNNING --> CANCELED: client cancels
+    COMPUTED --> [*]
+    FAILED --> [*]
+    CANCELED --> [*]
+```
+
+A score never changes once it has ended. Scoring a run again makes a new score, and the run keeps its raw evidence for
+that. Each check runs in a new sandbox, from the final workspace, so one check's code can't change what the next check
+sees.
 
 ### How they relate
 
@@ -337,7 +367,7 @@ classDiagram
      limit can still report LIMIT_REACHED, and ACE can still cancel it.
    - A SCORED run has at least one score.
 2. **A model server, with its models.** A model's context limit is the latest one found, with when it was found.
-3. **A score, with its check outcomes.** It never changes once it's computed.
+3. **A score, with its check outcomes.** Its state moves only along its lifecycle. It never changes once it has ended.
 4. **A sandbox, with its commands and keys.** Its image, network policy and limits never change after it's created.
    It never runs with fewer controls than requested: the service refuses to start it instead (TK84), and stops it if a
    control is lost. A sandbox key works only in its own sandbox. A command never changes once it has ended.
@@ -348,7 +378,7 @@ classDiagram
 |---|---|---|---|
 | Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | A message that starts an A2A task. Its data part holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
 | Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, and the workspace as one archive | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
-| Checks contract | ACE and the checks component | A finished workspace and the task's checks | A score with its check outcomes |
+| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, and two archives: the final workspace and the check files | A score that a client waits on, then each check's outcome and the total |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 
 The model server port is inside ACE, so it isn't versioned like the other three.
@@ -380,6 +410,18 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD7 and AD8:** the agent's A2A server, which ACE already uses from M1, publishes an Agent Card, so a coding
   factory can use it too. The checks accept A2A tasks. Until sign-in (M20), these endpoints listen only on the local
   machine, or require a key.
+
+## Changed by the checks API's plan (2026-12-24)
+
+The owner approved PR 3's plan on 2026-12-24. Its six model changes follow. The plan:
+[comment 8031373743](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-8031373743).
+- **The score has a lifecycle:** PENDING, RUNNING, then COMPUTED, FAILED or CANCELED. It never changes once it has
+  ended.
+- **A correlation id replaces the run.** A coding factory has no ACE run (AD5), so the client names what it scores.
+- **The score keeps what produced it:** its client, the checks as given, both archives' digests and the allowlist.
+- **Two new terms:** check files, and checks client.
+- **A check, in version 1.0,** is a command in a new sandbox from its image. The owner chose a new sandbox per check.
+- **A check outcome's evidence** is the exit code, the duration and both outputs' ends. NOT_ATTEMPTED has a reason.
 
 ## Changed by the agent contract's review (2026-12-23)
 
