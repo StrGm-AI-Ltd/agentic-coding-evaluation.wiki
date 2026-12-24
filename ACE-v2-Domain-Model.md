@@ -45,8 +45,8 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Harness | The agent's code around the model: its prompts, tools, loop and compaction |
 | Agent | The program that does a task, using a model through a harness. ACE's own agent is a separate solution |
 | Agent contract | How ACE gives an agent a task, follows it, steers it and gets its result. It's a profile of A2A 1.0, with the agent as its server. It's versioned, and the two sides negotiate its minor version |
-| Status update | A change in the state of the agent's A2A task, with the agent's optional message about its progress. ACE records every one in the run's record |
-| Reported outcome | What the agent says about its task in its result: DONE, GAVE_UP or LIMIT_REACHED. ACE records it with the agent's summary, and never scores either |
+| Status update | One status event of the agent's A2A task: its state, which may stay the same, its time, and the agent's optional message about its progress. ACE records them in the run's record, up to a limit |
+| Reported outcome | What the agent says about its task in its result. Version 1.0 has DONE, GAVE_UP and LIMIT_REACHED. ACE records any other outcome as it is, and the run then fails. ACE records it with the agent's summary, and never scores either |
 | Model server | A program or a service that serves models through an API, such as llama.cpp, oMLX or a fake server |
 | Model | A model as one model server offers it, with its name and context limit |
 | Context limit | The largest prompt, in tokens, that a model accepts on its server |
@@ -55,7 +55,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Owner | The person a run belongs to. Until sign-in arrives (M20), it's the machine's one local user |
 | Recorded endpoint | ACE's proxy between the agent and the model server. It records every exchange |
 | Exchange | One request to a model and its response, with timings and token counts |
-| Turn | One exchange that the agent starts, as ACE counts it at the recorded endpoint, failed requests included. A limit on turns is a limit on exchanges, so it means the same for every agent (HD28) |
+| Turn | One exchange that the agent starts, as ACE counts it at the recorded endpoint, failed requests included. A limit on turns is a limit on exchanges, so it means the same for every agent (HD28). A request for the list of models isn't a turn. After the last turn, the endpoint refuses every request to a model. A refused request reaches no model server, so it's neither an exchange nor a turn |
 | Sandbox service | The separate solution that starts sandboxes and runs commands in them (AD9). Its clients reach it only through the sandbox's contract |
 | Sandbox client | A product that starts sandboxes with a service key of its own, such as ACE's core or the checks component. It sees only its own sandboxes |
 | Sandbox | One isolated place, started from an image with a network allowlist (the hosts that it may reach) and limits. Commands run in it, on its workspace. It knows nothing of runs |
@@ -65,9 +65,9 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Workspace | The files inside a sandbox that its commands work on. In a task sandbox, they're the task's files |
 | Command | One program with its arguments, run in a sandbox without a shell. It has a state, an exit code once it exits, and the end of its output |
 | Sandbox key | A key that works in one sandbox only, to run commands and to read and write files. It ends when it's revoked or expires, or when its sandbox stops |
-| A2A key | The key that ACE makes for each start of an agent, and passes in the agent's environment. The agent refuses any A2A request without it. ACE never records it |
-| Endpoint key | The key that a run's agent sends to the recorded endpoint. It works for that run only, and ends with the run. The endpoint finds the run by it |
-| Final workspace | The task sandbox's workspace once the agent has finished and every process in that sandbox has ended. ACE stores it as an archive, recorded by the archive's digest. Checks score that archive, and TK95 opens it |
+| A2A key | The key that ACE makes for each start of an agent, and passes in the agent's environment. The agent refuses any A2A request without it, except a request for its Agent Card. ACE never records it |
+| Endpoint key | The key that a run's agent sends to the recorded endpoint. It works for that run only, and only while the run is RUNNING. The endpoint finds the run by it |
+| Final workspace | The task sandbox's workspace once the agent's task or its command has ended, and every process in that sandbox has ended. ACE stores it as an archive, recorded by the archive's digest. Checks score that archive, and TK95 opens it |
 | Check outcome | One check's result for one run: passed, failed or not attempted, with its points and evidence |
 | Score | The total of a run's check outcomes, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
@@ -77,8 +77,8 @@ a real model server. It isn't released to users yet: it proves the architecture.
 
 | Part | Owns | Refers to |
 |---|---|---|
-| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes and scores, by id |
-| The agent | Its own loop, tools and plugins (TK24, later) | The run, by an id it's given; it never reads ACE's data |
+| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes, scores and the agent's A2A task, by id |
+| The agent | Its own loop, tools and plugins (TK24, later), and its A2A tasks, with their status messages and artifacts | The run, by an id it's given; it never reads ACE's data |
 | The sandbox service | Sandboxes, with their workspaces, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
 | The checks component | Check outcomes, scores and scoring methods | The run, by id, and its final workspace, by digest |
 | The recorded endpoint | Exchanges, as it records them for a run | The run and the model server, by id |
@@ -98,7 +98,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | id | RunId, a UUID v7 |
 | owner | OwnerId, a UUID v7 |
 | task | TaskRef: the scenario plugin's name, version and content digest, and the task's id |
-| setup | Setup: the model, the harness and the harness's settings. The model is the model server's id, the model's name, and the context limit that the agent is given. The harness is the agent image, below. Its settings are the limits on turns and time that the agent is given |
+| setup | Setup: the model, the harness and the harness's settings. The model is a ModelRef: the model server's id, the model's name, and the context limit that the agent is given. The harness is the agent image, below. Its settings are the limits on turns and time that the agent is given |
 | toolchain image | ImageReference: the image's name pinned by its digest, such as `ghcr.io/strgm-ai/jdk21@sha256:…` |
 | agent image | ImageReference, the same way. It's the setup's harness, so two runs with different agent images are never repeats |
 | task sandbox | SandboxId: the sandbox where the agent's commands run |
@@ -109,9 +109,12 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | state | RunState, below |
 | failure | FailureReason, set only when the state is FAILED |
 | failure detail | A text for people that says what went wrong, such as "the agent wasn't ready within 60 seconds". Set only when the state is FAILED. It never holds a key |
-| reported outcome | ReportedOutcome, set only when the agent's task ended with a result |
+| reported outcome | ReportedOutcome: up to 64 capital letters, digits and underscores, as the agent sent it. Set only when the agent's task ended with a result |
 | summary | The agent's own words about what it did, at most 20,000 characters. Set only with a reported outcome |
-| contract version | The agent contract's version that ACE and the agent agreed on, such as 1.0 |
+| contract version | The agent contract's version that ACE and the agent agreed on, such as 1.0. Set once ACE has read the agent's card |
+| agent's task | The A2A message's id, stored before ACE sends the task, and the A2A task's id, from the stream's first event. ACE finds the task again with them, after a lost stream |
+| stream record | Whether ACE cut the agent's stream at 1 MiB, and kept only the changes of state after that. Also whether a gap after a lost stream stayed unfilled |
+| other artifacts | The agent's artifacts other than its result, within the stream's 1 MiB. Version 1.0 doesn't read them |
 | created, started and ended | Instants, in UTC |
 | wall time | A duration, from started to ended |
 
@@ -131,29 +134,48 @@ stateDiagram-v2
     FAILED --> [*]
 ```
 
-**Starting and ending the agent:** ACE starts the agent's A2A server as a command in the agent sandbox, with
-`A2A_URL` and an A2A key, then sends it the task over A2A. The agent has finished when its A2A task ends with a result:
+**Starting and ending the agent:** ACE starts the agent's A2A server as a command in the agent sandbox, with `A2A_URL`
+and an A2A key. Then it sends the agent the task over A2A. The agent has finished when its A2A task ends with a result:
 COMPLETED with DONE, or REJECTED with GAVE_UP or LIMIT_REACHED. Any other end fails the run:
 
+- the task ends COMPLETED without a result, or with a result whose outcome isn't DONE;
+- the task ends REJECTED with a result whose outcome isn't GAVE_UP or LIMIT_REACHED;
 - the task ends FAILED, CANCELED, or REJECTED with no result;
+- the agent answers with only a message, and no task;
 - the task enters an interrupted state, where it waits for input;
-- the agent's command ends before its task does.
+- the task reaches a state that version 1.0 doesn't allow, or one that ACE doesn't know;
+- after a lost stream, the agent doesn't know the task;
+- the agent's command ends by itself.
 
-Once the agent's task or its command has ended, ACE revokes the agent's sandbox key. It stops the task sandbox, which
-ends every process in it. It takes the final workspace from the stopped sandbox, stores the archive and records its
-digest. It removes both sandboxes by the time the run ends.
+When ACE cancels the agent's task, it revokes the agent's sandbox key and endpoint key. After that, the agent can't
+change the workspace or call the model. Once the agent's task or its command has ended, ACE revokes both keys, if it
+hasn't yet. Then it stops both sandboxes, which ends every process in them. It takes the final workspace from the
+stopped sandbox, stores the archive and records its digest. It removes both sandboxes by the time the run ends.
 
-**FailureReason** is one of SANDBOX_FAILURE, SERVING_FAILURE, AGENT_FAILURE, SCORING_FAILURE and TIME_LIMIT. A run
-stopped by a serving failure doesn't count in the success rate (TK54, later). A run whose sandbox ends FAILED fails with
-SANDBOX_FAILURE. A run whose sandbox reaches its own time limit fails with TIME_LIMIT. When the memory limit kills one of
-the agent's commands, the agent deals with it, and the run doesn't fail because of it.
+**FailureReason** is one of SANDBOX_FAILURE, SERVING_FAILURE, AGENT_FAILURE, SCORING_FAILURE, TIME_LIMIT and
+ACE_FAILURE. ACE_FAILURE means that ACE itself failed. For example, ACE stopped renewing a sandbox's lease, so the
+sandbox stopped with LEASE_EXPIRED. Or ACE restarted during the run, in M1. A run stopped by a serving failure or by
+ACE's own failure doesn't count in the success rate (TK54, later). A run whose sandbox ends FAILED fails with
+SANDBOX_FAILURE. A run whose sandbox reaches its own time limit fails with TIME_LIMIT. When the memory limit kills one
+of the agent's commands, the agent deals with it, and the run doesn't fail because of it.
 
-A run whose agent isn't ready within 60 seconds, or whose agent fails as above, fails with AGENT_FAILURE. ACE takes the
-cause from its own evidence, never from the agent's message. So these causes come first, when ACE saw them:
+ACE takes a run's cause from its own evidence, never from the agent's message, and whatever the agent's end. So a run
+fails with one of these causes when ACE saw it, even when the agent's task ended with a result:
 
-- SERVING_FAILURE, when the recorded endpoint saw the model server fail;
-- SANDBOX_FAILURE, when a sandbox ended FAILED;
-- TIME_LIMIT, when a sandbox reached its time limit, or when the agent overran its own and ACE cancelled it.
+- SERVING_FAILURE, when the recorded endpoint saw the model server crash, run out of memory or restart (TK54). An
+  exchange that ended with an error isn't enough on its own;
+- SANDBOX_FAILURE, when a sandbox ended FAILED, or the agent's command was LOST;
+- ACE_FAILURE, when a sandbox stopped because its lease lapsed, or ACE restarted during the run;
+- TIME_LIMIT, when a sandbox or the agent's command reached its time limit, or when the agent overran its own and ACE
+  cancelled it.
+
+Otherwise, a run fails with AGENT_FAILURE when its agent fails as above, or fails to start. It fails to start when its
+image's start command isn't valid, or it isn't ready within 60 seconds. It also fails to start when:
+
+- its card fails ACE's checks;
+- it accepts a request without its A2A key;
+- it shares no minor version with ACE;
+- it refuses the task as invalid.
 
 ### Exchange (part of a run, recorded by the recorded endpoint)
 
@@ -169,6 +191,17 @@ cause from its own evidence, never from the agent's message. So these causes com
 | requested sampling values | The values that ACE sent. Servers apply defaults of their own, and most don't say which values applied ([ACE v2 Experiments](ACE-v2-Experiments)) |
 | model load | The time that the server spent loading the model, when it says. It's kept apart from the timings |
 | outcome | ExchangeOutcome: OK, ERROR or TIMEOUT |
+
+### Status update (part of a run)
+
+| Attribute | Type and bounds |
+|---|---|
+| run | RunId |
+| sequence | A positive integer, in the order that the agent sent them |
+| state | The A2A task's state, as sent |
+| sent | An instant, from the agent's status |
+| message | At most 4,000 characters of text, with every key removed. It's never read as Markdown or HTML |
+| filled in | Whether ACE read it later from the task's history, after a lost stream |
 
 ### Model server and model
 
@@ -193,7 +226,7 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 | network policy | Closed by default, with an allowlist of hosts and ports. An agent sandbox allows only the recorded endpoint and the sandbox's own API. A task sandbox allows only the hosts that its task lists, such as a package repository |
 | limits | CPU, memory, disk, time and processes, each with a default from the service's configuration |
 | inbound port | One port inside the sandbox that only the host machine reaches, or none. An agent sandbox's A2A server listens on it, and TK95 uses it in M7 |
-| image labels | The labels of the image at its digest, once it's pulled (the sandbox API 1.1.0). ACE reads the agent's start command there. The service knows nothing of what they mean |
+| image labels | The labels of the image at its digest, once it's pulled (the sandbox API 1.1.0). ACE reads the agent's start command there. The service knows nothing of what they mean. At most 256 labels; a name holds at most 256 characters, a value at most 65,536, and all labels at most 1 MiB. An image over a limit makes the sandbox FAILED, with IMAGE_LABELS_TOO_LARGE |
 | state | SandboxState, below |
 | stop reason | SandboxStopReason: CLIENT, TIME_LIMIT or LEASE_EXPIRED, set only when STOPPED |
 | failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
@@ -288,15 +321,19 @@ classDiagram
 ## The aggregates and their invariants
 
 1. **A run, with its exchanges and its agent's status updates.**
-   - A run's task, setup, images, sandbox settings and record format never change once they're recorded. Its final
+   - A run's task, setup, images, sandbox settings, record format and contract version never change once they're
+     recorded. Its final
      workspace never changes once it's recorded.
    - Its task sandbox and agent sandbox serve this run only. ACE removes both by the time the run ends, after storing
      the final workspace.
    - Its state moves only along the lifecycle above.
    - Exchanges are added only while it's RUNNING, in sequence order, and never changed.
-   - Status updates are added only while it's RUNNING, in the order that the agent sent them, and never changed.
-   - The agent's time limit, plus 60 seconds, ends no later than its command's time limit and both sandboxes' time
-     limits. So an agent that reaches its limit can still report LIMIT_REACHED, and ACE can still cancel it.
+   - Status updates are added only while it's RUNNING, in the order that the agent sent them, and never changed. Past
+     1 MiB of the agent's stream, only the changes of state are added.
+   - The agent's time limit starts when ACE sends the task. That limit, plus 60 seconds, ends no later than the agent's
+     command's time limit and both sandboxes' time limits. The agent's sandbox key expires then too. Those other clocks
+     start earlier, so ACE sets each limit from that moment, not as a plain duration. So an agent that reaches its
+     limit can still report LIMIT_REACHED, and ACE can still cancel it.
    - A SCORED run has at least one score.
 2. **A model server, with its models.** A model's context limit is the latest one found, with when it was found.
 3. **A score, with its check outcomes.** It never changes once it's computed.
@@ -308,7 +345,7 @@ classDiagram
 
 | Contract | Between | In | Out |
 |---|---|---|---|
-| Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | An A2A task. It holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
+| Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | A message that starts an A2A task. Its data part holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
 | Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, and the workspace as one archive | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
 | Checks contract | ACE and the checks component | A finished workspace and the task's checks | A score with its check outcomes |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
