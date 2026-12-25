@@ -79,7 +79,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 
 | Part | Owns | Refers to |
 |---|---|---|
-| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes, scores and the agent's A2A task, by id |
+| ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, each run's stored final workspace, and a copy of each ended score | Sandboxes, scores and the agent's A2A task, by id |
 | The agent | Its own loop, tools and plugins (TK24, later), and its A2A tasks, with their status messages and artifacts | The run, by an id it's given; it never reads ACE's data |
 | The sandbox service | Sandboxes, with their workspaces, read-only files, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
 | The checks component | Scores, with their check outcomes, and scoring methods | What it scores, by the client's correlation id (ACE's run id). The final workspace and the check files, by digest |
@@ -119,6 +119,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | other artifacts | The agent's artifacts other than its result, within the stream's 1 MiB. Version 1.0 doesn't read them |
 | created, started and ended | Instants, in UTC |
 | wall time | A duration, from started to ended |
+| scores | Copies of the run's scores, taken from the checks component once each has ended. An ended score never changes, so a copy can't go stale |
 
 **Its lifecycle:**
 
@@ -296,21 +297,23 @@ once.
 | client | The checks client that asked for it |
 | correlation id | The client's own id for what it scores. ACE's core sets it to the run's id. Several scores may share one |
 | state | ScoreState: PENDING, RUNNING, COMPUTED, FAILED or CANCELED |
-| checks | The checks as the client gave them: each one's id, name, description, kind, points, time limit, image and command. A COMPARE check adds its result's paths and its comparison's image and command. An image is an ImageReference: its name pinned by its digest. Each check also says what it verifies, gives its author's message for a failure, and has a disclosure: FULL or SUMMARY, with SUMMARY the default |
-| workspace | The final workspace's digest |
+| checks | The checks as the client gave them: each one's id, name, description, kind, points, time limit, image and command. A COMPARE check adds its result's paths and its comparison's image and command. An image is an ImageReference: its name pinned by its digest. Each check also says what it verifies, gives its author's message for a failure, and has a disclosure: FULL or SUMMARY, with SUMMARY the default. Each says whether it gets the check files, and may name its sandbox's limits |
+| final workspace | The final workspace's digest |
 | check files | The check files' digest. Empty when the task has none |
 | golden results | The golden results' digest. Empty when the task has none |
 | allowlist | The hosts that the checks' sandboxes may reach. Empty means no network |
-| scoring method | The plugin's name, version and content digest |
-| check outcomes | For each check: its id, PASSED, FAILED or NOT_ATTEMPTED, points got and points possible, and its evidence |
-| complete | Whether every check was attempted. Set once it's COMPUTED |
+| scoring method | The plugin's name, version and content digest, pinned when the score is created |
+| API version | The minor version of the checks API that created the score. An older client can't read it |
+| archives due | When a PENDING score's declared archives must have arrived: the configured time, 10 minutes by default, from the score's creation, and again after a restart |
+| check outcomes | For each check: its id, its verdict and its points. The verdict is PASSED, FAILED or NOT_ATTEMPTED. Points got is a number, beside the points possible. Each outcome also records its sandbox's applied limits, its image's resolved digest and its evidence |
+| all checks attempted | Whether every check was attempted. Set once it's COMPUTED |
 | total | A percentage, from 0 to 100. Set once it's COMPUTED |
-| failure reason | Why it FAILED, such as INPUTS_NOT_RECEIVED. Set only when it FAILED |
+| failure reason | Why it FAILED: INPUTS_NOT_RECEIVED, ARCHIVE_REFUSED, NO_CAPACITY or INTERNAL_ERROR. Set only when it FAILED |
 | created and ended | Instants, in UTC |
 
-A check outcome's evidence is the command's exit code, its duration, and the last 64 KiB of its standard output and
-of its standard error. A NOT_ATTEMPTED outcome gives its reason: SANDBOX_FAILURE, IMAGE_UNAVAILABLE or CANCELED. Such a
-check counts 0 of its points, and the score is still COMPUTED, with `complete` false.
+A check outcome's evidence is the command's exit code, its duration, and the last 64 KiB of its standard output and of
+its standard error. A NOT_ATTEMPTED outcome gives its reason: SANDBOX_FAILURE, IMAGE_UNAVAILABLE, NO_CAPACITY or
+CANCELED. Such a check counts 0 of its points, and the score is still COMPUTED, with `all checks attempted` false.
 
 A failed check's outcome also gives its failure category. Either its command failed, it ran out of time or memory, or
 its result differed from the golden one. It carries the author's message for a failure. For a SUMMARY check, the
@@ -320,9 +323,9 @@ failed and how, without the held-out tests' names or values. That user then adju
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: client asks for a score
-    PENDING --> RUNNING: its declared archives have arrived
+    PENDING --> RUNNING: its declared archives have arrived, and it has room
     RUNNING --> COMPUTED: every check has an outcome
-    PENDING --> FAILED: an archive missing for 10 minutes, or refused
+    PENDING --> FAILED: an archive missing by its deadline, or refused, or no room in time
     RUNNING --> FAILED
     PENDING --> CANCELED: client cancels
     RUNNING --> CANCELED: client cancels
@@ -332,8 +335,10 @@ stateDiagram-v2
 ```
 
 A score never changes once it has ended. Scoring a run again makes a new score, and the run keeps its raw evidence for
-that. Each check runs in a new sandbox, from the final workspace, so one check's code can't change what the next check
-sees.
+that. The checks component deletes a score's archives when the score ends, and keeps only their digests. It keeps the
+score itself for a stated retention, for the work in progress. ACE's run copies its score once the score has ended, so
+the run's record keeps it for good. The copy can't go stale, because an ended score never changes. Each check runs in a
+new sandbox, from the final workspace, so one check's code can't change what the next check sees.
 
 ### How they relate
 
@@ -352,7 +357,7 @@ classDiagram
     Setup "1" --> "1" ImageReference : harness, the agent image
     ModelRef "1" ..> "1" ModelServer : by id
     ModelServer "1" *-- "0..*" Model
-    Score "1" *-- "1..*" CheckOutcome
+    Score "1" *-- "0..*" CheckOutcome
     TaskRef "1" ..> "1" Task : scenario plugin
 ```
 
@@ -386,7 +391,7 @@ classDiagram
 |---|---|---|---|
 | Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | A message that starts an A2A task. Its data part holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
 | Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, the workspace as one archive, and read-only files as another | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
-| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, and three archives: the final workspace, the check files and the golden results | A score that a client waits on, then each check's outcome and the total |
+| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, an allowlist, and three archives: the final workspace, the check files and the golden results | A score that a client waits on, then each check's outcome and the total |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 
 The model server port is inside ACE, so it isn't versioned like the other three.
@@ -418,6 +423,17 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD7 and AD8:** the agent's A2A server, which ACE already uses from M1, publishes an Agent Card, so a coding
   factory can use it too. The checks accept A2A tasks. Until sign-in (M20), these endpoints listen only on the local
   machine, and require a key.
+
+## Changed by the review of the checks API's scores (2026-12-25)
+
+The owner approved the fix plan for PR 3b on 2026-12-25:
+[comment 8053527031](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-8053527031).
+- **ACE's run copies its score once the score has ended.** The checks component keeps scores only for the work in
+  progress, and deletes their archives when they end.
+- **A refused archive fails its score at once,** with ARCHIVE_REFUSED. A score needs room before it runs, and a check
+  that waits too long for a sandbox is NOT_ATTEMPTED with NO_CAPACITY.
+- **A score records the API version that created it,** its archives' deadline, and each check's applied limits.
+- **New names:** final workspace, verdict, and all checks attempted.
 
 ## Changed by the feedback for the user (2026-12-25)
 
