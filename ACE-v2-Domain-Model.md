@@ -230,6 +230,7 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 | limits | CPU, memory, disk, time and processes, each with a default from the service's configuration |
 | inbound port | One port inside the sandbox that only the host machine reaches, or none. An agent sandbox's A2A server listens on it, and TK95 uses it in M7 |
 | image labels | The labels of the image at its digest, once it's pulled (the sandbox API 1.1.0). ACE reads the agent's start command there. The service knows nothing of what they mean. At most 256 labels; a name holds at most 256 characters, a value at most 65,536, and all labels at most 1 MiB. An image over a limit makes the sandbox FAILED, with IMAGE_LABELS_TOO_LARGE |
+| read-only files | The digest of one archive at `/read-only`, outside the workspace (the sandbox API 1.2.0). Another user owns the files, and nobody may write to them, so a command can read them but not change them. A client places them once, while the sandbox is READY. The checks component puts a task's check files there |
 | state | SandboxState, below |
 | stop reason | SandboxStopReason: CLIENT, TIME_LIMIT or LEASE_EXPIRED, set only when STOPPED |
 | failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
