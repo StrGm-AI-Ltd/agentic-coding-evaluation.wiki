@@ -81,7 +81,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 |---|---|---|
 | ACE's core | Runs, setups, model servers and their models, scenarios as installed, run records, and each run's stored final workspace | Sandboxes, scores and the agent's A2A task, by id |
 | The agent | Its own loop, tools and plugins (TK24, later), and its A2A tasks, with their status messages and artifacts | The run, by an id it's given; it never reads ACE's data |
-| The sandbox service | Sandboxes, with their workspaces, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
+| The sandbox service | Sandboxes, with their workspaces, read-only files, network policies, limits, commands and sandbox keys, and the client that started each one | Images, by name and digest. It knows nothing of runs, tasks or agents |
 | The checks component | Scores, with their check outcomes, and scoring methods | What it scores, by the client's correlation id (ACE's run id). The final workspace and the check files, by digest |
 | The recorded endpoint | Exchanges, as it records them for a run | The run and the model server, by id |
 
@@ -230,10 +230,10 @@ A model server isn't stored with a status. Whether it's reachable is worked out 
 | limits | CPU, memory, disk, time and processes, each with a default from the service's configuration |
 | inbound port | One port inside the sandbox that only the host machine reaches, or none. An agent sandbox's A2A server listens on it, and TK95 uses it in M7 |
 | image labels | The labels of the image at its digest, once it's pulled (the sandbox API 1.1.0). ACE reads the agent's start command there. The service knows nothing of what they mean. At most 256 labels; a name holds at most 256 characters, a value at most 65,536, and all labels at most 1 MiB. An image over a limit makes the sandbox FAILED, with IMAGE_LABELS_TOO_LARGE |
-| read-only files | The digest of one archive at `/read-only`, outside the workspace (the sandbox API 1.2.0). Another user owns the files, and nobody may write to them, so a command can read them but not change them. A client places them once, while the sandbox is READY. The checks component puts a task's check files there |
+| read-only files | The digest of one archive at `/read-only`, outside the workspace (the sandbox API 1.2.0). The client asks for them when it starts the sandbox, and places them once, before any command. No process in the sandbox, root included, can change, add, remove or rename anything there. Code can still read them, and code in the same command can skip them or set its own exit code. The checks component puts a task's check files there |
 | state | SandboxState, below |
 | stop reason | SandboxStopReason: CLIENT, TIME_LIMIT or LEASE_EXPIRED, set only when STOPPED |
-| failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
+| failure reason | SandboxFailureReason: IMAGE_UNAVAILABLE, IMAGE_LABELS_TOO_LARGE, START_FAILED, CONTROL_LOST or UNEXPECTED_EXIT, set only when FAILED |
 | alive until | An instant. The client renews it while it needs the sandbox, and the service stops a sandbox whose lease has lapsed |
 | created, ready, ended and removed | Instants, in UTC |
 
@@ -376,6 +376,7 @@ classDiagram
 2. **A model server, with its models.** A model's context limit is the latest one found, with when it was found.
 3. **A score, with its check outcomes.** Its state moves only along its lifecycle. It never changes once it has ended.
 4. **A sandbox, with its commands and keys.** Its image, network policy and limits never change after it's created.
+   Its read-only files never change once they're placed.
    It never runs with fewer controls than requested: the service refuses to start it instead (TK84), and stops it if a
    control is lost. A sandbox key works only in its own sandbox. A command never changes once it has ended.
 
@@ -384,8 +385,8 @@ classDiagram
 | Contract | Between | In | Out |
 |---|---|---|---|
 | Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | A message that starts an A2A task. Its data part holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
-| Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, and the workspace as one archive | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
-| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, and two archives: the final workspace and the check files | A score that a client waits on, then each check's outcome and the total |
+| Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, the workspace as one archive, and read-only files as another | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
+| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, and three archives: the final workspace, the check files and the golden results | A score that a client waits on, then each check's outcome and the total |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 
 The model server port is inside ACE, so it isn't versioned like the other three.
