@@ -30,7 +30,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
   adapter in M2.
 - **The recorder never stores an API key or other credential.**
 - **The agent, sandbox, checks and plugin contracts are versioned from their first release.**
-- **The checks component owns everything that scores a finished workspace.** ACE's core owns tasks, levels and runs.
+- **The checks component owns everything that scores a final workspace.** ACE's core owns tasks, levels and runs.
 - **Every record has a UUID v7 that never changes.** The record format is versioned from M1.
 
 ## The ubiquitous language
@@ -40,10 +40,10 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Scenario | A plugin that offers coding tasks, with their starting workspace and golden results, such as coding an accounting system |
 | Task | One piece of coding work in a scenario, with a statement, a starting workspace and checks |
 | Starting workspace | The files a task starts from: a repository at a fixed commit |
-| Check | A test that decides whether one part of a task succeeded. It's worth a number of points. In version 1.0 of the checks contract, a check is a command that runs in a new sandbox from its image. It passes when the command exits with code 0 |
-| Golden result | What a correct solution produces, which checks compare against |
-| Check files | The files that a task's checks need and the agent never sees: held-out tests and golden results. They travel to the checks component as one archive |
-| Checks client | A product that asks the checks component for scores, with a key of its own, such as ACE's core or a coding factory. It sees only its own scores |
+| Check | A test that decides whether one part of a task succeeded. It's worth a number of points. Its kind says how it decides. Version 1.0 of the checks contract has two kinds. A COMMAND check runs a command in a new sandbox from its image, and passes when the command exits with code 0. A COMPARE check also names its result: files, directories or the whole workspace. A comparison then runs in a second sandbox, with that result and the golden results, and never runs the workspace's code. New kinds come in minor versions, such as a test report (HD25) or a judge model (HD20) |
+| Golden result | What a correct solution produces, which a COMPARE check's comparison compares against. Golden results reach only a comparison's sandbox, never a sandbox where the workspace's code runs |
+| Check files | The held-out tests: files that a task's checks need and the agent never sees during its run. They sit read-only beside the workspace while a check runs, so the workspace's code can read them but can't change them |
+| Checks client | A product that asks the checks component for scores, with a client key of its own, such as ACE's core or a coding factory. It sees only its own scores |
 | Harness | The agent's code around the model: its prompts, tools, loop and compaction |
 | Agent | The program that does a task, using a model through a harness. ACE's own agent is a separate solution |
 | Agent contract | How ACE gives an agent a task, follows it, steers it and gets its result. It's a profile of A2A 1.0, with the agent as its server. It's versioned, and the two sides negotiate its minor version |
@@ -69,7 +69,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | Sandbox key | A key that works in one sandbox only, to run commands and to read and write files. It ends when it's revoked or expires, or when its sandbox stops |
 | A2A key | The key that ACE makes for each start of an agent, and passes in the agent's environment. The agent refuses any A2A request without it, except a request for its Agent Card. ACE never records it |
 | Endpoint key | The key that a run's agent sends to the recorded endpoint. It works for that run only, and only while the run is RUNNING. The endpoint finds the run by it |
-| Final workspace | The task sandbox's workspace once the agent's task or its command has ended, and every process in that sandbox has ended. ACE stores it as an archive, recorded by the archive's digest. Checks score that archive, and TK95 opens it |
+| Final workspace | The workspace that an agent leaves when its work ends, as one archive recorded by the archive's digest. Checks score that archive. In ACE, it's the task sandbox's workspace once the agent's task or its command has ended, and every process in that sandbox has ended. ACE stores the archive, and TK95 opens it. A coding factory sends its own (AD5) |
 | Check outcome | One check's result in one score: passed, failed or not attempted, with its points and evidence |
 | Score | The total of the check outcomes for one final workspace, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
@@ -295,9 +295,10 @@ once.
 | client | The checks client that asked for it |
 | correlation id | The client's own id for what it scores. ACE's core sets it to the run's id. Several scores may share one |
 | state | ScoreState: PENDING, RUNNING, COMPUTED, FAILED or CANCELED |
-| checks | The checks as the client gave them: each one's id, name, description, points, time limit, image digest and command |
+| checks | The checks as the client gave them: each one's id, name, description, kind, points, time limit, image and command. A COMPARE check adds its result's paths and its comparison's image and command. An image is an ImageReference: its name pinned by its digest |
 | workspace | The final workspace's digest |
 | check files | The check files' digest. Empty when the task has none |
+| golden results | The golden results' digest. Empty when the task has none |
 | allowlist | The hosts that the checks' sandboxes may reach. Empty means no network |
 | scoring method | The plugin's name, version and content digest |
 | check outcomes | For each check: its id, PASSED, FAILED or NOT_ATTEMPTED, points got and points possible, and its evidence |
@@ -403,13 +404,25 @@ Feature: TK4 Run a coding task and get a scored result
 M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD9:** microsandbox becomes the sandbox contract's second adapter. It always denies by default, intercepts TLS,
   and puts its certificate authority in the image's trust stores.
-- **AD5:** the checks component runs on its own, and scores a finished workspace through the checks contract.
+- **AD5:** the checks component runs on its own, and scores a final workspace through the checks contract.
 - **AD6:** the agent takes tools from MCP servers through configuration. ACE records the calls through a recording MCP proxy.
   A run's MCP servers are a harness setting. So ACE gives them to the agent in the task, in a minor version of the
   agent contract.
 - **AD7 and AD8:** the agent's A2A server, which ACE already uses from M1, publishes an Agent Card, so a coding
   factory can use it too. The checks accept A2A tasks. Until sign-in (M20), these endpoints listen only on the local
-  machine, or require a key.
+  machine, and require a key.
+
+## Changed by the review of the checks API's frame (2026-12-25)
+
+The owner approved the fix plan on 2026-12-25:
+[comment 8044131762](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-8044131762).
+The review had found that the agent's code would run beside the check files. The owner chose to harden version 1.0:
+- **"Final workspace" covers a coding factory's workspace too.** "Finished workspace" goes.
+- **A check has a kind:** COMMAND, or COMPARE, whose comparison runs in a second sandbox.
+- **A check's image is an image reference,** its name pinned by its digest.
+- **A checks client holds a client key.**
+- **Check files are the held-out tests,** read-only beside the workspace. Golden results reach only a comparison.
+- **The checks' A2A endpoints, in M2,** listen on the local machine and require a key.
 
 ## Changed by the checks API's plan (2026-12-24)
 
