@@ -70,7 +70,7 @@ a real model server. It isn't released to users yet: it proves the architecture.
 | A2A key | The key that ACE makes for each start of an agent, and passes in the agent's environment. The agent refuses any A2A request without it, except a request for its Agent Card. ACE never records it |
 | Endpoint key | The key that a run's agent sends to the recorded endpoint. It works for that run only, and only while the run is RUNNING. The endpoint finds the run by it |
 | Final workspace | The workspace that an agent leaves when its work ends, as one archive recorded by the archive's digest. Checks score that archive. In ACE, it's the task sandbox's workspace once the agent's task or its command has ended, and every process in that sandbox has ended. ACE stores the archive, and TK95 opens it. A coding factory sends its own (AD5) |
-| Check outcome | One check's result in one score: passed, failed or not attempted, with its points and evidence |
+| Check outcome | One check's result in one score: passed, failed or not attempted, with its points, a failure category and evidence. Its feedback is for the user who started the run, never for the agent |
 | Score | The total of the check outcomes for one final workspace, computed by one scoring method at one version |
 | Scoring method | The rules that turn check outcomes into a score. It's a plugin, and it's versioned |
 | Run record | Everything that produced a run and its result, in a format that's versioned |
@@ -295,7 +295,7 @@ once.
 | client | The checks client that asked for it |
 | correlation id | The client's own id for what it scores. ACE's core sets it to the run's id. Several scores may share one |
 | state | ScoreState: PENDING, RUNNING, COMPUTED, FAILED or CANCELED |
-| checks | The checks as the client gave them: each one's id, name, description, kind, points, time limit, image and command. A COMPARE check adds its result's paths and its comparison's image and command. An image is an ImageReference: its name pinned by its digest |
+| checks | The checks as the client gave them: each one's id, name, description, kind, points, time limit, image and command. A COMPARE check adds its result's paths and its comparison's image and command. An image is an ImageReference: its name pinned by its digest. Each check also says what it verifies, gives its author's message for a failure, and has a disclosure: FULL or SUMMARY, with SUMMARY the default |
 | workspace | The final workspace's digest |
 | check files | The check files' digest. Empty when the task has none |
 | golden results | The golden results' digest. Empty when the task has none |
@@ -310,6 +310,11 @@ once.
 A check outcome's evidence is the command's exit code, its duration, and the last 64 KiB of its standard output and
 of its standard error. A NOT_ATTEMPTED outcome gives its reason: SANDBOX_FAILURE, IMAGE_UNAVAILABLE or CANCELED. Such a
 check counts 0 of its points, and the score is still COMPUTED, with `complete` false.
+
+A failed check's outcome also gives its failure category. Either its command failed, it ran out of time or memory, or
+its result differed from the golden one. It carries the author's message for a failure. For a SUMMARY check, the
+evidence is absent: the checks component neither returns nor keeps it. So the user who started the run learns what
+failed and how, without the held-out tests' names or values. That user then adjusts the next run's parameters.
 
 ```mermaid
 stateDiagram-v2
@@ -411,6 +416,16 @@ M2 makes the agent, the sandbox and the checks reusable on their own.
 - **AD7 and AD8:** the agent's A2A server, which ACE already uses from M1, publishes an Agent Card, so a coding
   factory can use it too. The checks accept A2A tasks. Until sign-in (M20), these endpoints listen only on the local
   machine, and require a key.
+
+## Changed by the feedback for the user (2026-12-25)
+
+The owner approved the amendment to PR 3c on 2026-12-25:
+[comment 8051257042](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-8051257042).
+- **A score's feedback is for the user who started the run,** who adjusts the next run's parameters. It's never for
+  the agent.
+- **A check says what it verifies,** and gives its author's message for a failure.
+- **Each check has a disclosure,** FULL or SUMMARY. SUMMARY is the default, and withholds the evidence.
+- **A failed check's outcome gives its failure category.**
 
 ## Changed by the review of the checks API's frame (2026-12-25)
 
