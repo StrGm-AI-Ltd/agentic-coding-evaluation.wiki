@@ -310,7 +310,7 @@ once.
 | golden results | The golden results' digest and declared size. Empty when the task has none |
 | scoring method | The plugin's name, version and content digest, pinned when the score is created |
 | API version | The minor version of the checks API that created the score. A request that names an older minor version gets SCORE_NEEDS_NEWER_VERSION, never a score with parts left out |
-| archives due | When a PENDING score's declared archives must have arrived: the configured time, 10 minutes by default, from the score's creation, and again after a restart |
+| archives due | When a PENDING score's declared archives must have arrived: the configured time, 10 minutes by default, from the score's creation. It survives a restart, since the score holds its reserved bytes until then |
 | awaiting archives | The declared archives that haven't arrived. A FAILED score keeps the list that it failed with |
 | check outcomes | For each check: its id, its verdict and its points. The verdict is PASSED, FAILED or NOT_ATTEMPTED. Points got is a number, beside the points possible. Each outcome also records its sandbox's applied limits, its image's resolved digest and its evidence. The applied limits and the resolved digest are absent when no sandbox started |
 | all checks attempted | Whether every check was attempted. Set once it's COMPUTED |
@@ -333,14 +333,19 @@ CANCELED. Such a check counts 0 of its points.
 - After any reason but CANCELED, the score is still COMPUTED, with `all checks attempted` false. CANCELED comes only
   when the score is canceled, and that score ends CANCELED, without a total.
 
-Each archive's digest comes with its declared size. When a score is created, the checks component reserves those bytes
-from its client's quota and from its store. If it can't, it refuses the score at once, with QUOTA_EXCEEDED, STORE_FULL
-or a 413. An upload
-longer or shorter than its declared size gets DIGEST_MISMATCH. The bytes are freed when the score ends.
+Each archive's digest (the hash that names its exact content) comes with its declared size. When a score is created,
+the checks component first refuses a
+size that no wait can make fit, with ARCHIVE_TOO_LARGE. That's an archive over the upload's limit, or archives over the
+client's whole byte quota or over the store's size. Then it reserves the bytes from its client's quota and from its
+store. If it can't do that now, it refuses the score at once, with QUOTA_EXCEEDED or STORE_FULL. An upload longer or
+shorter than its declared size gets DIGEST_MISMATCH. The bytes are freed when the score's archives are deleted. At
+startup, the checks component deletes the archives of every ended score that still has them.
 
 A failed check's outcome also gives its failure category. Either its command failed, it ran out of time or memory, or
 its result differed from the golden one. It carries the author's message for a failure. For a SUMMARY check, the
-evidence is absent: the checks component neither returns nor keeps it. So the user who started the run learns what
+evidence is absent: the checks component neither returns nor keeps it. A FULL check's evidence may hold anything that
+its sandbox holds, check files included, so its author chooses FULL with that in mind. A check that asks for the check
+files can't be FULL, because a test runner prints each failed test's name and expected values. So the user who started the run learns what
 failed and how, without the held-out tests' names or values. That user then adjusts the next run's parameters.
 
 ```mermaid
@@ -363,7 +368,8 @@ scores are deleted then, so a later client of the same name can't read them. A s
 outcomes.
 
 A score never changes once it has ended. Scoring a run again makes a new score, and the run keeps its raw evidence for
-that. The checks component deletes a score's archives when the score ends, and keeps only their digests. It keeps the
+that. The checks component deletes a score's archives when the score ends, and keeps only their digests and
+declared sizes. It keeps the
 score itself for a stated retention, for the work in progress. ACE's run copies its score once the score has ended, so
 the run's record keeps it for good. The copy can't go stale, because an ended score never changes. Each check runs in a
 new sandbox, from the final workspace, so one check's code can't change what the next check sees.
@@ -415,6 +421,11 @@ classDiagram
    Its read-only files never change once they're placed.
    It never runs with fewer controls than requested: the service refuses to start it instead (TK84), and stops it if a
    control is lost. A sandbox key works only in its own sandbox. A command never changes once it has ended.
+5. **A checks client's reservations.** A client's unfinished scores never exceed its configured number. Their
+   declared bytes never exceed its configured bytes. The declared bytes of all unfinished scores never exceed the
+   store's configured size. So the checks component refuses to start when the clients' byte quotas add up past it.
+   A score's creation checks and reserves in one step, so two scores created at the same moment can't both take the
+   last bytes.
 
 ## The contracts, version 1
 
@@ -422,7 +433,7 @@ classDiagram
 |---|---|---|---|
 | Agent contract | ACE and any agent, over A2A ([coding-agent#1](https://github.com/StrGm-AI-Ltd/coding-agent/pull/1)) | A message that starts an A2A task. Its data part holds a correlation id, which is ACE's run id, and the task's statement. It names the task sandbox by the sandbox API's address, the sandbox's id and a sandbox key for it. It names the model by the recorded endpoint's address, the model's name, its context limit and an endpoint key. It ends with the limits on turns and time. Later, ACE's answers and messages to the agent (TK23, M5), in a minor version | The task's status as it changes, then one of A2A's final states. COMPLETED holds a result with the reported outcome DONE and the agent's summary. REJECTED holds a result with GAVE_UP or LIMIT_REACHED, or only a message when the agent refused the task. FAILED holds a message. CANCELED follows ACE's cancel |
 | Sandbox contract | The sandbox service and its clients, such as ACE's core and the checks component. The agent uses a sandbox key | An image pinned by its digest, a network policy, limits, the workspace as one archive, and read-only files as another | A sandbox id. Then commands with their state, output and exit code, and files read and written. At the end, the stopped sandbox's workspace as one archive, with its digest |
-| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks, a scoring method, an allowlist, and three archives: the final workspace, the check files and the golden results | A score that a client waits on, then each check's outcome and the total |
+| Checks contract | A checks client, such as ACE's core, and the checks component | A correlation id, the task's checks and a scoring method. Each check has its disclosure and its own allowlist. Up to three archives come too: the final workspace, and the check files and golden results when the task has them. Each archive comes with its digest and declared size | A score that a client waits on, then each check's outcome and the total |
 | Model server port | ACE's core and its adapters | A request to a model, and a request for the list of models | The response, and the models with their context limits |
 
 The model server port is inside ACE, so it isn't versioned like the other three.
@@ -464,6 +475,17 @@ The owner approved PR 5a's plan on 2026-12-26:
 - **Each task names its scoring method,** so every run of a task is scored the same way.
 - **Who owns a task's checks:** the scenario's author writes them, ACE's core passes them with each score's request,
   and the checks component runs them and keeps them for that score.
+
+## Changed by the review of the first fix PR for the scores (2026-12-26)
+
+The owner answered four choices from the review of code-checks#6 on 2026-12-26:
+[comment 8083757941](https://github.com/StrGm-AI-Ltd/agentic-coding-evaluation/issues/753#issuecomment-8083757941).
+- **A check that asks for the check files can't be FULL.**
+- **ARCHIVE_TOO_LARGE** answers a declared size that no wait can make fit. QUOTA_EXCEEDED and STORE_FULL mean no room
+  now.
+- **The reservation holds.** The store has a configured size, and a score's creation checks and reserves in one step.
+  Bytes are freed when a score's archives are deleted, and a PENDING score's deadline survives a restart.
+- **A new aggregate: a checks client's reservations,** whose rules span all of a client's unfinished scores.
 
 ## Changed by the second review of the checks API's scores (2026-12-26)
 
